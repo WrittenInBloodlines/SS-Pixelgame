@@ -21,7 +21,7 @@ public class GameView extends View {
     private float px = 750, py = 940, joyX, joyY;
     private float scale = 1, moveX, moveY;
     private int screen = 0; // 0 loading, 1 menu, 2 game, 3 settings, 4 more
-    private boolean running = true, showDialog = false, sound = true, foundBell = false;
+    private boolean running = true, showDialog = false, sound = true, foundBell = false, joystickTouch = false;
     private int dialogIndex = 0, clueCount = 0;
     private String dialogName = "", dialogText = "";
     private long startedAt;
@@ -39,7 +39,7 @@ public class GameView extends View {
         joyX = 0; joyY = 0;
         addNpc("MARA", 620, 820, 0xffd5a35b, 30, "watchful");
         addNpc("ELI", 890, 1030, 0xff75a9c8, 52, "restless");
-        addNpc("STATION KEEPER", 1120, 1430, 0xffb7a3c8, 20, "quiet");
+        addNpc("STATION KEEPER", 1305, 1420, 0xffb7a3c8, 20, "quiet");
         addNpc("JUNE", 440, 1320, 0xffa4bd83, 38, "kind");
         addNpc("NOAH", 1020, 600, 0xffc47d7d, 44, "distracted");
         handler.postDelayed(() -> { if (screen == 0) screen = 1; invalidate(); }, 1450);
@@ -237,7 +237,7 @@ public class GameView extends View {
             if(clueCount>=3) foundBell=true;
         }
     }
-    private void updateWorldUnused() {}
+    private void updateWorldUnused() {}\n    private void updateJoystick(float x,float y) { float dx=x-80,dy=y-700,d=(float)Math.sqrt(dx*dx+dy*dy); float divisor=Math.max(1,Math.min(48,d)); moveX=dx/divisor; moveY=dy/divisor; }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x=e.getX()/scale, y=e.getY()/scale;
@@ -257,12 +257,16 @@ public class GameView extends View {
             if(action==MotionEvent.ACTION_UP){advanceDialog();invalidate();}
             return true;
         }
-        if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_MOVE) {
-            if(x<155&&y>625){float dx=x-80,dy=y-700,d=(float)Math.sqrt(dx*dx+dy*dy);moveX=dx/Math.max(1,Math.min(48,d));moveY=dy/Math.max(1,Math.min(48,d));}
+        if(action==MotionEvent.ACTION_DOWN) {
+            if(x<155&&y>625){joystickTouch=true;updateJoystick(x,y);}
+            return true;
+        }
+        if(action==MotionEvent.ACTION_MOVE) {
+            if(joystickTouch) updateJoystick(x,y);
             return true;
         }
         if(action==MotionEvent.ACTION_UP) {
-            if(x<155&&y>625){moveX=0;moveY=0;}
+            if(joystickTouch){joystickTouch=false;moveX=0;moveY=0;}
             else if(x>235&&y>650){startTalk();}
             invalidate();return true;
         }
