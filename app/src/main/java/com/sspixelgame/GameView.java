@@ -155,7 +155,7 @@ public class GameView extends View {
         e.putBoolean("mapOpen", mapOpen);
         e.putInt("talkingToIndex", talkingTo == null ? -1 : crowd.indexOf(talkingTo));
         StringBuilder lines = new StringBuilder();
-        for (int i=0;i<activeLines.length;i++) { if(i>0) lines.append('\u001f'); lines.append(activeLines[i]); }
+        for (int i=0;i<activeLines.length;i++) { if(i>0) lines.append("<<<LINE>>>"); lines.append(activeLines[i]); }
         e.putString("activeLines", lines.toString());
         for (int i=0;i<crowd.size();i++) e.putBoolean("npc_met_"+i,crowd.get(i).met);
         e.apply();
@@ -181,7 +181,7 @@ public class GameView extends View {
         dialogIndex = saveData.getInt("dialogIndex", 0); dialogName = saveData.getString("dialogName", "");
         noticeText = saveData.getString("noticeText", ""); mapOpen = saveData.getBoolean("mapOpen", false);
         String savedLines = saveData.getString("activeLines", "");
-        activeLines = savedLines.isEmpty() ? new String[0] : savedLines.split("\\u001f", -1);
+        activeLines = savedLines.isEmpty() ? new String[0] : savedLines.split("<<<LINE>>>", -1);
         for (int i=0;i<crowd.size();i++) crowd.get(i).met = saveData.getBoolean("npc_met_"+i, false);
         int npcIndex = saveData.getInt("talkingToIndex", -1);
         talkingTo = npcIndex>=0 && npcIndex<crowd.size() ? crowd.get(npcIndex) : null;
