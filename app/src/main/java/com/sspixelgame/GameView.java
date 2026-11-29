@@ -464,7 +464,7 @@ public class GameView extends View {
         float[][] list=area==2?farBuildings:buildings;
         if(insideAny(x,y,list,0)) return true;
         // Station building and fuel canopy.
-        if(area==0 && (inside(x,y,3830,1260,4250,1770)||inside(x,y,3500,1420,3790,1690))) return true;
+        if(area==0 && ((inside(x,y,3830,1260,4250,1770)&&!(x>3960&&x<4120&&y>1690&&y<1795))||inside(x,y,3500,1420,3790,1690))) return true;
         // Tree trunks/canopies are solid; paths and streets remain clear.
         if(area==0 && (inTownTree(x,y)||inForestTree(x,y))) return true;
         if(area==2 && inFarTree(x,y)) return true;
@@ -489,7 +489,7 @@ public class GameView extends View {
     private boolean inForestTree(float x,float y) {
         for(int tx=3150;tx<3800;tx+=75) for(int ty=250;ty<2480;ty+=100) {
             if(ty>1100&&ty<1800) continue;
-            if(Math.abs(x-tx)<25&&Math.abs(y-ty)<35&&!nearRoad(tx,ty)) return true;
+            if(Math.abs(x-tx)<25&&Math.abs(y-ty)<35&&!nearRoad(tx,ty)&&!nearBuilding(tx,ty,buildings)) return true;
         }
         return false;
     }
@@ -570,7 +570,7 @@ public class GameView extends View {
         if(!talkingTo.met) {
             talkingTo.met=true;
             if(area==0 && isClueNpc(talkingTo.name)) addClue(clueIndex(talkingTo.name));
-            if(area==2 && talkingTo.name.equals("THE GIRL IN BLUE")) addClue(3);
+            if(area==2) {\n                if(talkingTo.name.equals("LENA")) addClue(3);\n                else if(talkingTo.name.equals("OSCAR")) addClue(4);\n                else if(talkingTo.name.equals("THE GIRL IN BLUE")) addClue(5);\n            }
         }
     }
 
