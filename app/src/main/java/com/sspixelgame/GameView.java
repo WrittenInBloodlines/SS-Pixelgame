@@ -143,7 +143,7 @@ public class GameView extends View {
     }
 
     private void drawLoading(Canvas c) {
-        text(c,"ALEX & CIRO",180,340,25,0xfff0eee7,true);
+        text(c,"THE WHITE LIGHT",180,340,25,0xfff0eee7,true);
         text(c,"THE WHITE LIGHT",180,375,10,0xffc9b6d5,false);
         rect(c,55,425,305,431,0xff39494a);
         rect(c,55,425,55+(float)((System.currentTimeMillis()%1100)/1100.0*250),431,0xffe6c66e);
@@ -159,7 +159,7 @@ public class GameView extends View {
             rect(c,x,385-(x%4)*8,x+36,520,0xff586b5c);
             rect(c,x+8,410-(x%4)*8,x+16,430-(x%4)*8,0xffe8c77d);
         }
-        text(c,"ALEX & CIRO",180,205,29,0xfffff1dc,true);
+        text(c,"THE WHITE LIGHT",180,205,29,0xfffff1dc,true);
         text(c,"THE WHITE LIGHT",180,239,10,0xffe6d3ac,false);
         text(c,"A MYSTERY IN GREYWICK",180,272,8,0xffd3dfd1,false);
         button(c,"PLAY",92,390,268,450,true);
@@ -179,7 +179,7 @@ public class GameView extends View {
     private void drawMore(Canvas c) {
         title(c,"ABOUT THIS STORY");
         wrap(c,"Greywick is full of rumours about a strange, not-quite-human figure. Some people whisper the word vampire. Others laugh at the idea.",38,285,284,15,0xffe7e6d9);
-        wrap(c,"Ask the residents what they know, find the old station, and follow the story beyond the tracks. You are an ordinary visitor, and Ciro is waiting somewhere near Mirrorwater.",38,395,284,15,0xffe7e6d9);
+        wrap(c,"Ask the residents what they know, find the old station, and follow the story beyond the tracks. Someone is waiting near Mirrorwater, beyond the railway.",38,395,284,15,0xffe7e6d9);
         button(c,"BACK",92,650,268,705,false);
     }
 
@@ -248,7 +248,7 @@ public class GameView extends View {
         if (endingShown) {
             rect(c,20,245,340,550,0xf20b1215);
             text(c,"A NEW FRIEND",180,290,18,0xffffe8c7,true);
-            wrap(c,"You came to Mirrorwater chasing a rumour, and left with a new friend. Ciro knows more than he admitted, though, and somewhere beyond the pond a white-haired stranger is still waiting for him. The mystery is far from over.",43,340,274,17,Color.WHITE);
+            wrap(c,"You came to Mirrorwater chasing a rumour, and left with a new friend. The town still has plenty of unanswered questions, and perhaps your next visit will bring a few answers. The mystery is far from over.",43,340,274,17,Color.WHITE);
             text(c,"TO BE CONTINUED...",180,495,9,0xffe6c66e,true);
         }
     }
@@ -664,7 +664,7 @@ public class GameView extends View {
         } else {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"You talk about music and old stories. Ciro is easy to talk to, but his answers leave questions behind. When you part ways, he waits until you are gone, then messages Alex, his partner: “They are asking about you again. I told them I don't believe a word of it. I'll come home soon.”",28,615,300,14,Color.WHITE);
+            wrap(c,"You talk about music, old stories, and the little differences between Greywick and Westridge. The café grows quieter as evening settles in, and by the time you leave, the two of you have found plenty to talk about again.",28,615,300,14,Color.WHITE);
             button(c,"CONTINUE",245,735,333,770,true);
         }
     }
@@ -690,9 +690,7 @@ public class GameView extends View {
             else if(location==1) button(c,trainArrived && distance(px,py,trainX(),trainY())<240?"BOARD":"LOOK",242,663,350,724,false);
             else button(c,!pondStationExited && nearPondExit()?"EXIT":nearCiro()?"TALK":"LOOK",242,663,350,724,false);
             text(c,"MOVE",80,638,7,0xffe0e0d0,false);
-            float tx=location==0?stationDoorX():location==1?trainX():(!pondStationExited?390:ciroX);
-            float ty=location==0?stationDoorY():location==1?trainY():(!pondStationExited?870:ciroY);
-            drawCompass(c,tx,ty);
+            // The world arrow is the only direction indicator.
         }
         if(location==0 && interviews<12) {
             text(c,"SPEAK TO TWELVE RESIDENTS",180,626,7,0xfff5e5c4,false);
@@ -742,7 +740,7 @@ public class GameView extends View {
             c.drawCircle(28+px/2700f*304,125+py/2100f*595,6,palette(0xffd83d3d));
             c.drawCircle(28+ciroX/2700f*304,125+ciroY/2100f*595,5,palette(0xff272d30));
             text(c,"MIRRORWATER",255,215,7,0xfff4e4c3,true);
-            text(c,"CIRO",28+ciroX/2700f*304,125+ciroY/2100f*595-10,6,0xff292f30,true);
+            if(ciroRevealed) text(c,"CIRO",28+ciroX/2700f*304,125+ciroY/2100f*595-10,6,0xff292f30,true);
         }
         rect(c,8,68,47,108,0xffe6c45f);
         text(c,"<",27,96,23,0xff283431,true);
@@ -781,17 +779,6 @@ public class GameView extends View {
         c.drawPath(path,p);
     }
 
-    private void drawCompass(Canvas c,float tx,float ty) {
-        float angle=(float)Math.atan2(ty-py,tx-px);
-        float cx=180,cy=91;
-        p.setColor(0xffffffff);p.setStyle(Paint.Style.FILL);
-        android.graphics.Path path=new android.graphics.Path();
-        path.moveTo(cx+(float)Math.cos(angle)*12,cy+(float)Math.sin(angle)*12);
-        path.lineTo(cx+(float)Math.cos(angle+2.5f)*9,cy+(float)Math.sin(angle+2.5f)*9);
-        path.lineTo(cx+(float)Math.cos(angle-2.5f)*9,cy+(float)Math.sin(angle-2.5f)*9);
-        path.close();c.drawPath(path,p);
-    }
-
     private void drawTrain(Canvas c,float x,float y) {
         rect(c,x-190,y-68,x+190,y+68,0xff344d59);
         rect(c,x-172,y-52,x+170,y-8,0xffa7c3ba);
@@ -814,7 +801,7 @@ public class GameView extends View {
     }
 
     private void drawPlayer(Canvas c,float x,float y) {
-        // An ordinary, unnamed visitor is the playable character, not Alex.
+        // An ordinary, unnamed visitor is the playable character, not .
         rect(c,x-9,y-12,x+9,y+10,0xff344a55);
         rect(c,x-6,y-18,x+6,y-7,0xffd2a27e);
         rect(c,x-8,y-22,x+8,y-14,0xff5a4438);
@@ -932,8 +919,8 @@ public class GameView extends View {
         float tx=ciroRoute[ciroPath][0],ty=ciroRoute[ciroPath][1];
         float dx=tx-ciroX,dy=ty-ciroY,d=(float)Math.sqrt(dx*dx+dy*dy);
         if(d<9) {ciroPath++;return;}
-        ciroX+=dx/Math.max(1,d)*0.75f;
-        ciroY+=dy/Math.max(1,d)*0.75f;
+        ciroX+=dx/Math.max(1,d)*1.4f;
+        ciroY+=dy/Math.max(1,d)*1.4f;
     }
 
     private void spawnCar() {
@@ -956,7 +943,7 @@ public class GameView extends View {
     }
 
     private boolean blocked(float x,float y) {
-        if(location==1) return x<25||y<25||x>1075||y>975;
+        if(location==1) return x<25||y<25||x>1075||y>975||y>685;
         float maxW=location==2?2700:worldW,maxH=location==2?2100:worldH;
         if(x<25||y<25||x>maxW-25||y>maxH-25) return true;
         if(location==0) {
@@ -1039,7 +1026,7 @@ public class GameView extends View {
             }
             if(nearCiro() && !ciroMet) startCiroConversation();
             else if(nearCiro() && ciroMet && !cafeAccepted && !noCafeBranch) startCiroConversation();
-            else if(cafeAccepted && distance(px,py,ciroX,ciroY)<170) notice("CIRO IS WAITING FOR YOU TO CATCH UP.");
+            else if(cafeAccepted && distance(px,py,ciroX,ciroY)<170) notice("HE IS WAITING FOR YOU TO CATCH UP.");
             else notice("FOLLOW THE WHITE ARROW TOWARD THE POND.");
         }
     }
@@ -1049,13 +1036,13 @@ public class GameView extends View {
         talkingTo=null;
         dialogName="???";
         activeLines=new String[] {
-            "The man by the water turns when he notices you. For a moment, he studies your face as if he is trying to place you.",
-            "“You came all this way for the light?” he asks. His voice is calm, almost amused. “People in Greywick do love a mystery.”",
-            "You mention the rumours, the stories about something that is not human, and the people who keep calling it a vampire.",
-            "He looks toward the pond. “I heard those stories too. I don't believe them. People see something they cannot explain and immediately invent a monster.” His answer comes a little too quickly.",
-            "You ask whether he has seen the strange figure himself. Ciro gives a small, dismissive shrug. “No. And honestly, people should stop searching. Whoever it is deserves to be left alone.”",
-            "For a brief moment, his expression softens as he glances toward the trees, almost as if he is thinking of someone. Then the look is gone.",
-            "“I suppose we should start with names,” he says. “I'm Ciro.”"
+            "The man by the water turns when he notices you and gives you a polite nod.",
+            "“You came all this way for the light?” he asks. “Greywick certainly has a talent for turning a strange evening into a story.”",
+            "You tell him what you have heard, the rumours, the strange sightings, and the stories about something that might not be human.",
+            "He listens, then gives a small laugh. “People have always been good at making mysteries out of things they cannot explain.”",
+            "You ask whether he has seen anything unusual himself. “Nothing I could be certain about,” he replies. “The pond looks different at night, though. The reflections can be quite something.”",
+            "A comfortable pause settles between you as the water ripples along the shore.",
+            "“Well, we should probably introduce ourselves,” he says. “I'm Ciro.”"
         };
         dialogIndex=0;
         showDialog=true;
@@ -1064,11 +1051,8 @@ public class GameView extends View {
     private void advanceCiroDialog() {
         if(dialogIndex<activeLines.length-1) {
             dialogIndex++;
-            if(dialogIndex==activeLines.length-1) {
-                ciroRevealed=true;
-                dialogName="CIRO";
-            }
         } else {
+            ciroRevealed=true;
             showDialog=false;
             talkingTo=null;
             dialogName="CIRO";
@@ -1112,10 +1096,10 @@ public class GameView extends View {
         showDialog=false;
         choicePanel=false;
         if(location==1) {
-            worldW=1100;worldH=1000;px=180;py=850;
+            worldW=1100;worldH=1000;px=180;py=620;
             stationEnteredAt=System.currentTimeMillis();
             trainArrived=false;
-            notice("THE STATION IS ALMOST EMPTY. THE WHITE ARROW POINTS TO THE PLATFORM.");
+            notice("YOU ARE ON THE PLATFORM. THE WHITE ARROW POINTS TOWARD THE TRAIN.");
         } else if(location==2) {
             worldW=2700;worldH=2100;px=200;py=870;
             pondStationExited=false;
