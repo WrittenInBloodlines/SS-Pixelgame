@@ -249,8 +249,8 @@ public class GameView extends View {
     private void drawParkTrees(Canvas c) {
         for(int x=1680;x<2110;x+=95) for(int y=1060;y<1330;y+=95) tree(c,x,y);
         for(int x=250;x<3150;x+=180) {
-            if(!nearRoad(x,740)) tree(c,x,740);
-            if(!nearRoad(x,2320)) tree(c,x,2320);
+            if(!nearRoad(x,740) && !nearBuilding(x,740,buildings)) tree(c,x,740);
+            if(!nearRoad(x,2320) && !nearBuilding(x,2320,buildings)) tree(c,x,2320);
         }
     }
 
@@ -315,8 +315,8 @@ public class GameView extends View {
         rect(c,2700,0,2840,2300,0xff4c5554);
         for(float[] b:farBuildings) building(c,b[0],b[1],b[2],b[3]);
         for(int x=100;x<3400;x+=120) {
-            if(!nearRoad(x,300)) tree(c,x,300);
-            if(!nearRoad(x,1850)) tree(c,x,1850);
+            if(!nearRoad(x,300) && !nearBuilding(x,300,farBuildings)) tree(c,x,300);
+            if(!nearRoad(x,1850) && !nearBuilding(x,1850,farBuildings)) tree(c,x,1850);
         }
         // A small woodland path leads away from the second town.
         for(int x=2950;x<3500;x+=70) for(int y=350;y<2200;y+=100) {
@@ -499,7 +499,7 @@ public class GameView extends View {
             if(Math.abs(x-tx)<25&&(Math.abs(y-300)<35||Math.abs(y-1850)<35)) return true;
         }
         for(int tx=2950;tx<3500;tx+=70) for(int ty=350;ty<2200;ty+=100) {
-            if(Math.abs(x-tx)<25&&Math.abs(y-ty)<35&&!nearRoad(tx,ty)) return true;
+            if(Math.abs(x-tx)<25&&Math.abs(y-ty)<35&&!nearRoad(tx,ty)&&!nearBuilding(tx,ty,farBuildings)) return true;
         }
         return false;
     }
