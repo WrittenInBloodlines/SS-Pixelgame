@@ -664,7 +664,7 @@ public class GameView extends View {
         } else {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"The conversation drifts from Greywick to music, old stories, and the strange things people believe when they cannot explain something. Ciro is easy to talk to, but every now and then his answers leave you with another question. When you finally part ways, he waits until you are out of sight, then quietly says, “They are asking about you again, Alex. Don't worry, I won't let them find you.”",28,615,300,14,Color.WHITE);
+            wrap(c,"The conversation drifts from Greywick to music, old stories, and the strange things people believe when they cannot explain something. Ciro is easy to talk to, but every now and then his answers leave you with another question. When you finally part ways, he waits until you are out of sight, then quietly messages Alex, his partner: “They are asking about you again. I told them I don't believe a word of it. I'll come home soon.”",28,615,300,14,Color.WHITE);
             button(c,"CONTINUE",245,735,333,770,true);
         }
     }
