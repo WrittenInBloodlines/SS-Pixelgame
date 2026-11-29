@@ -8,12 +8,15 @@ import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 import android.os.Handler;
+import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.Locale;
 
 public class GameView extends View {
     private final Paint p = new Paint();
     private final Handler handler = new Handler();
+    private final SharedPreferences saveData;
+    private long lastSaveAt = 0;
     private final ArrayList<Npc> crowd = new ArrayList<>();
     private final ArrayList<Car> cars = new ArrayList<>();
 
@@ -75,7 +78,9 @@ public class GameView extends View {
     public GameView(Context context) {
         super(context);
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        saveData = context.getSharedPreferences("white_light_save", Context.MODE_PRIVATE);
         buildCrowd();
+        restoreProgress();
         handler.postDelayed(() -> { if (screen == 0) screen = 1; invalidate(); }, 1200);
     }
 
@@ -112,14 +117,81 @@ public class GameView extends View {
         addCrowd(1900,2110,0xff9a8bb0,"There is a café in Westridge. Warm place, apparently.");
         addCrowd(2430,2110,0xff8da28a,"You should go see for yourself instead of listening to us.");
         addCrowd(2700,2110,0xffc58a72,"I don't know anything. I just like standing here.");
+        addCrowd(430,2460,0xffd48c70,"We got here early to claim the sunny spot.");
+        addCrowd(900,2460,0xff6e91a6,"The water is warmer near the shore.");
+        addCrowd(1430,2460,0xffb77e91,"I could spend the whole afternoon here.");
+        addCrowd(1980,2460,0xffc3a36c,"Those little striped umbrellas are lovely.");
+        addCrowd(2550,2460,0xff789b7b,"I'm just watching the boats drift by.");
+        addCrowd(3090,2460,0xff9b83a8,"Best place in Greywick when the weather behaves.");
     }
 
     private void addCrowd(float x,float y,int color,String line) {
         crowd.add(new Npc(x,y,color,line));
     }
 
-    public void pauseGame() { running = false; }
+    public void pauseGame() { running = false; saveProgress(); }
     public void resumeGame() { running = true; invalidate(); }
+
+    private void saveProgress() {
+        if (saveData == null) return;
+        SharedPreferences.Editor e = saveData.edit();
+        e.putBoolean("has_save", screen == 2 || screen == 5);
+        e.putInt("screen", screen);
+        e.putInt("location", location);
+        e.putInt("introPage", introPage);
+        e.putFloat("px", px); e.putFloat("py", py);
+        e.putInt("interviews", interviews);
+        e.putBoolean("trainArrived", trainArrived);
+        e.putBoolean("ciroRevealed", ciroRevealed); e.putBoolean("ciroMet", ciroMet);
+        e.putBoolean("cafeAccepted", cafeAccepted); e.putBoolean("noCafeBranch", noCafeBranch);
+        e.putBoolean("ciroWalking", ciroWalking); e.putBoolean("pondStationExited", pondStationExited);
+        e.putBoolean("cafeInside", cafeInside); e.putBoolean("cafeOrderChosen", cafeOrderChosen);
+        e.putBoolean("endingShown", endingShown); e.putInt("ciroPath", ciroPath);
+        e.putFloat("ciroX", ciroX); e.putFloat("ciroY", ciroY);
+        e.putInt("cafeStage", cafeStage); e.putInt("playerDrink", playerDrink);
+        e.putBoolean("showDialog", showDialog); e.putBoolean("choicePanel", choicePanel);
+        e.putInt("dialogIndex", dialogIndex); e.putString("dialogName", dialogName);
+        e.putString("noticeText", noticeText);
+        e.putBoolean("mapOpen", mapOpen);
+        e.putInt("talkingToIndex", talkingTo == null ? -1 : crowd.indexOf(talkingTo));
+        StringBuilder lines = new StringBuilder();
+        for (int i=0;i<activeLines.length;i++) { if(i>0) lines.append('\u001f'); lines.append(activeLines[i]); }
+        e.putString("activeLines", lines.toString());
+        for (int i=0;i<crowd.size();i++) e.putBoolean("npc_met_"+i,crowd.get(i).met);
+        e.apply();
+        lastSaveAt = System.currentTimeMillis();
+    }
+
+    private void restoreProgress() {
+        if (!saveData.getBoolean("has_save", false)) return;
+        screen = saveData.getInt("screen", 2);
+        location = saveData.getInt("location", 0);
+        introPage = saveData.getInt("introPage", 0);
+        px = saveData.getFloat("px", 1200); py = saveData.getFloat("py", 950);
+        interviews = saveData.getInt("interviews", 0);
+        trainArrived = saveData.getBoolean("trainArrived", false);
+        ciroRevealed = saveData.getBoolean("ciroRevealed", false); ciroMet = saveData.getBoolean("ciroMet", false);
+        cafeAccepted = saveData.getBoolean("cafeAccepted", false); noCafeBranch = saveData.getBoolean("noCafeBranch", false);
+        ciroWalking = saveData.getBoolean("ciroWalking", false); pondStationExited = saveData.getBoolean("pondStationExited", false);
+        cafeInside = saveData.getBoolean("cafeInside", false); cafeOrderChosen = saveData.getBoolean("cafeOrderChosen", false);
+        endingShown = saveData.getBoolean("endingShown", false); ciroPath = saveData.getInt("ciroPath", 0);
+        ciroX = saveData.getFloat("ciroX", 1650); ciroY = saveData.getFloat("ciroY", 940);
+        cafeStage = saveData.getInt("cafeStage", 0); playerDrink = saveData.getInt("playerDrink", -1);
+        showDialog = saveData.getBoolean("showDialog", false); choicePanel = saveData.getBoolean("choicePanel", false);
+        dialogIndex = saveData.getInt("dialogIndex", 0); dialogName = saveData.getString("dialogName", "");
+        noticeText = saveData.getString("noticeText", ""); mapOpen = saveData.getBoolean("mapOpen", false);
+        String savedLines = saveData.getString("activeLines", "");
+        activeLines = savedLines.isEmpty() ? new String[0] : savedLines.split("\\u001f", -1);
+        for (int i=0;i<crowd.size();i++) crowd.get(i).met = saveData.getBoolean("npc_met_"+i, false);
+        int npcIndex = saveData.getInt("talkingToIndex", -1);
+        talkingTo = npcIndex>=0 && npcIndex<crowd.size() ? crowd.get(npcIndex) : null;
+        worldW = location==1 ? 1100 : location==2 ? 2700 : 3500;
+        worldH = location==1 ? 1000 : location==2 ? 2100 : 2900;
+        startedAt = System.currentTimeMillis(); nextCarAt = startedAt + 4200;
+        stationEnteredAt = System.currentTimeMillis();
+        moveX = moveY = 0; transitionTo = -1; fadeAlpha = 0;
+        lastSaveAt = System.currentTimeMillis();
+    }
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -321,12 +393,55 @@ public class GameView extends View {
             rect(c,x+45,2710,x+102,2714,0xff78b5b4);
         }
         rect(c,180,2360,3260,2390,0xffb5a58b);
+        drawBeachLife(c);
         // A road continues east through a controlled forest corridor to the station.
         rect(c,2880,1260,3160,1440,0xffc5bca3);
         rect(c,2910,1290,3160,1410,0xff515b5c);
         for(int y=1300;y<1400;y+=45) rect(c,2980,y,3020,y+5,0xffe8d8a4);
                 drawStationExterior(c);
         worldBorder(c,worldW,worldH);
+    }
+
+    private void drawBeachLife(Canvas c) {
+        // A lived-in sandy shore: towels, umbrellas, baskets and a little beach kiosk feel.
+        drawBeachTowel(c,280,2420,0xffc96f68,0xfff0d7b4);
+        drawBeachTowel(c,760,2480,0xff668fa0,0xffe6d5b6);
+        drawBeachTowel(c,1240,2418,0xffd7b46b,0xfff4e4c7);
+        drawBeachTowel(c,1810,2480,0xff8c6e99,0xffeadcc4);
+        drawBeachTowel(c,2380,2420,0xff6f9b82,0xffead8b6);
+        drawBeachTowel(c,2920,2480,0xffc98270,0xfff0dfc2);
+        drawBeachUmbrella(c,390,2390,0xffd96f65,0xfff3e4c7);
+        drawBeachUmbrella(c,870,2450,0xff5d8799,0xfff2e3c4);
+        drawBeachUmbrella(c,1350,2390,0xffd6b45e,0xfff5e9d1);
+        drawBeachUmbrella(c,1920,2450,0xff8b719a,0xfff2e3c4);
+        drawBeachUmbrella(c,2490,2390,0xff6d967b,0xfff3e5c8);
+        drawBeachUmbrella(c,3020,2450,0xffc47a69,0xfff3e5c8);
+        // Small shore details, beach bags and a wooden changing hut.
+        for(int i=0;i<24;i++) {
+            float x=150+(i*137)%3200, y=2400+(i*29)%105;
+            c.drawCircle(x,y,2,palette(i%2==0?0xffd9c69e:0xffa99879));
+        }
+        rect(c,1650,2350,1760,2420,0xff9a7957);
+        rect(c,1660,2360,1750,2410,0xffc5a77c);
+        rect(c,1685,2380,1725,2420,0xff654b3a);
+        text(c,"BEACH",1705,2375,7,0xff574638,true);
+    }
+
+    private void drawBeachTowel(Canvas c,float x,float y,int a,int b) {
+        rect(c,x-48,y-15,x+48,y+15,0xff765c46);
+        rect(c,x-45,y-12,x+45,y+12,a);
+        for(int k=-36;k<=36;k+=18) rect(c,x+k,y-12,x+k+7,y+12,b);
+        rect(c,x-45,y-12,x+45,y-10,0xfff3e7d2);
+    }
+
+    private void drawBeachUmbrella(Canvas c,float x,float y,int a,int b) {
+        rect(c,x-2,y,x+2,y+42,0xff79583d);
+        android.graphics.Path canopy=new android.graphics.Path();
+        canopy.moveTo(x-34,y+4);canopy.quadTo(x,y-29,x+34,y+4);canopy.close();
+        p.setColor(a);p.setStyle(Paint.Style.FILL);c.drawPath(canopy,p);
+        rect(c,x-34,y+2,x+34,y+7,b);
+        for(int k=-22;k<=22;k+=22) rect(c,x+k,y-8,x+k+9,y+3,b);
+        c.drawCircle(x,y+3,4,palette(0xffe9d7b7));
     }
 
     private void drawHouse(Canvas c,float l,float t,float r,float b) {
@@ -450,91 +565,82 @@ public class GameView extends View {
 
     private void drawStationScene(Canvas c) {
         float camX=px-180, camY=py-390;
-        c.save();c.translate(-camX,-camY);
-        // Warm waiting hall and tiled floor.
-        rect(c,0,0,1100,1000,0xff8e7964);
-        rect(c,0,0,1100,185,0xff665449);
-        rect(c,0,175,1100,198,0xff493d36);
-        rect(c,0,198,1100,555,0xffe2d4b8);
-        for(int x=0;x<1100;x+=110) {
-            rect(c,x,205,x+5,548,0xffc1ad8d);
-            rect(c,x+5,205,x+9,548,0xffeee2c9);
+        c.save(); c.translate(-camX,-camY);
+        // Symmetrical Victorian waiting hall, with clear wall lines and balanced furniture.
+        rect(c,0,0,1100,1000,0xff766252);
+        rect(c,24,24,1076,548,0xffe6d9bf);
+        rect(c,24,24,1076,185,0xff675247);
+        rect(c,24,180,1076,198,0xff4b3b32);
+        rect(c,24,198,1076,548,0xffe8ddc8);
+        // Evenly spaced wall panels and matching pilasters.
+        for(int x=45;x<1060;x+=85) {
+            rect(c,x,205,x+3,540,0xffc6b28f);
+            rect(c,x+4,205,x+7,540,0xfff4ead7);
         }
-        for(int x=0;x<1100;x+=72) for(int y=215;y<550;y+=58)
-            rect(c,x,y,x+2,y+2,0xffc4b79e);
-        // Large windows with a view of the evening sky.
-        for(int x=45;x<=360;x+=160) {
-            rect(c,x,35,x+125,153,0xff433b36);
-            rect(c,x+7,42,x+118,146,0xff789a9b);
-            rect(c,x+10,47,x+115,85,0xffb4c6b5);
-            rect(c,x+60,42,x+64,146,0xffe9ddc4);
-            rect(c,x+7,94,x+118,98,0xffe9ddc4);
-            rect(c,x+5,153,x+120,161,0xff6c5546);
+        for(int x=48;x<1060;x+=170) {
+            rect(c,x,198,x+12,535,0xffd0bd9b);
+            rect(c,x+3,205,x+8,530,0xffeee2ca);
         }
-        // Station name plaque, clock and framed timetable.
-        rect(c,485,42,650,172,0xff51443a);
-        rect(c,493,50,642,164,0xffe2d3b3);
-        text(c,"GREYWICK",568,89,12,0xff55463a,true);
-        text(c,"RAILWAY STATION",568,111,7,0xff79664f,false);
-        text(c,"EST. 1891",568,139,7,0xff79664f,false);
-        c.drawCircle(755,105,34,palette(0xff51443a));
-        c.drawCircle(755,105,28,palette(0xffeee4ce));
-        rect(c,753,81,757,105,0xff55473b);
-        rect(c,755,103,775,106,0xff55473b);
-        rect(c,850,38,1045,225,0xff5b4b40);
-        rect(c,860,48,1035,215,0xffeadfc5);
-        text(c,"DEPARTURES",947,77,9,0xff55483d,true);
-        text(c,"WESTRIDGE     8:10",947,112,7,0xff55483d,false);
-        text(c,"NORTH LINE    8:45",947,143,7,0xff55483d,false);
-        text(c,"COAST LINE    9:20",947,174,7,0xff55483d,false);
-        // Ticket office with a service window and counter.
-        rect(c,475,260,760,410,0xff684a3d);
-        rect(c,490,274,745,365,0xffd9c7a6);
-        rect(c,510,290,725,345,0xff7d9d99);
-        rect(c,520,298,715,337,0xffb9cbb9);
-        rect(c,565,349,680,360,0xff76543e);
-        rect(c,475,405,760,420,0xff4f3f35);
-        text(c,"TICKETS",617,317,10,0xff514238,true);
-        drawPerson(c,620,245,0xffc48f6f,false);
-        // Seating, luggage, plants, notice board and wall lamps.
-        drawBench(c,190,455);drawBench(c,390,455);drawBench(c,820,455);
-        rect(c,65,455,118,525,0xff76583f);
-        rect(c,73,440,110,480,0xff66815e);
-        rect(c,970,455,1023,525,0xff76583f);
-        rect(c,978,440,1015,480,0xff66815e);
-        rect(c,790,255,1040,360,0xff6a5747);
-        rect(c,802,267,1028,348,0xffe8ddc4);
-        text(c,"TRAVEL INFORMATION",915,290,7,0xff5c4d40,true);
-        text(c,"PLEASE MIND THE GAP",915,316,7,0xff6d5b49,false);
-        text(c,"KEEP THE PLATFORM CLEAR",915,337,6,0xff6d5b49,false);
-        for(int x=250;x<900;x+=260) {
-            rect(c,x,195,x+3,228,0xff51463c);
-            c.drawCircle(x+2,242,14,palette(0xffffd28a));
+        // Matching tall windows on both sides of the central station plaque.
+        int[] wx={70,250,780,960};
+        for(int x:wx) {
+            rect(c,x,45,x+112,160,0xff493d35);
+            rect(c,x+7,52,x+105,153,0xff78999a);
+            rect(c,x+10,58,x+102,94,0xffb9cbb9);
+            rect(c,x+10,99,x+102,148,0xff8ca9a2);
+            rect(c,x+54,52,x+58,153,0xffeee1c8);
+            rect(c,x+7,97,x+105,101,0xffeee1c8);
+            rect(c,x-4,160,x+116,168,0xff745741);
         }
-        // Platform: this is where passengers stand, safely behind the warning line.
+        // Centered station crest, clock and departures board.
+        rect(c,410,40,690,172,0xff51443a);
+        rect(c,418,48,682,164,0xffe5d7b8);
+        text(c,"GREYWICK",550,88,15,0xff55463a,true);
+        text(c,"RAILWAY STATION",550,112,8,0xff79664f,false);
+        text(c,"ESTABLISHED 1891",550,143,7,0xff79664f,false);
+        c.drawCircle(550,245,34,palette(0xff51443a));
+        c.drawCircle(550,245,28,palette(0xffeee4ce));
+        rect(c,548,220,552,245,0xff55473b); rect(c,550,243,570,246,0xff55473b);
+        rect(c,800,230,1030,390,0xff5b4b40);
+        rect(c,808,238,1022,382,0xffeadfc5);
+        text(c,"DEPARTURES",915,262,9,0xff55483d,true);
+        text(c,"WESTRIDGE     8:10",915,295,7,0xff55483d,false);
+        text(c,"NORTH LINE    8:45",915,327,7,0xff55483d,false);
+        text(c,"COAST LINE    9:20",915,359,7,0xff55483d,false);
+        // Ticket office occupies the centre of the back wall, aligned with the plaque.
+        rect(c,390,290,710,440,0xff684a3d);
+        rect(c,402,302,698,398,0xffd9c7a6);
+        rect(c,420,316,680,375,0xff7d9d99);
+        rect(c,430,324,670,367,0xffb9cbb9);
+        rect(c,500,380,600,392,0xff76543e);
+        text(c,"TICKETS",550,352,10,0xff514238,true);
+        drawPerson(c,550,278,0xffc48f6f,false);
+        // Waiting benches sit against the side walls, paired and evenly spaced.
+        drawStationBench(c,150,470); drawStationBench(c,330,470);
+        drawStationBench(c,770,470); drawStationBench(c,950,470);
+        // Luggage and matching planters anchor both corners.
+        rect(c,45,470,90,520,0xff76583f); rect(c,51,455,84,480,0xff66815e);
+        rect(c,1010,470,1055,520,0xff76583f); rect(c,1016,455,1049,480,0xff66815e);
+        rect(c,72,405,235,445,0xff6a5747); rect(c,80,413,227,437,0xffe8ddc4);
+        text(c,"WAITING ROOM",153,429,7,0xff5c4d40,true);
+        for(int x=265;x<850;x+=195) {
+            rect(c,x,190,x+4,218,0xff51463c);
+            c.drawCircle(x+2,232,13,palette(0xffffd28a));
+        }
+        // Platform edge and rails are clearly separated from the passenger area.
         rect(c,0,555,1100,680,0xffb5a78d);
         for(int x=0;x<1100;x+=55) rect(c,x,560,x+2,678,0xffa4977f);
         rect(c,0,555,1100,562,0xffffdc8b);
         rect(c,0,568,1100,572,0xffe6d6b7);
-        // Track bed and rails remain beyond the platform edge.
         rect(c,0,680,1100,1000,0xff565f5d);
-        rect(c,0,714,1100,723,0xff343b3a);
-        rect(c,0,786,1100,795,0xff343b3a);
-        for(int x=0;x<1100;x+=55) {
-            rect(c,x,702,x+12,807,0xff776a57);
-            rect(c,x,702,x+12,708,0xffa38d6a);
-        }
+        rect(c,0,714,1100,723,0xff343b3a); rect(c,0,786,1100,795,0xff343b3a);
+        for(int x=0;x<1100;x+=55) { rect(c,x,702,x+12,807,0xff776a57); rect(c,x,702,x+12,708,0xffa38d6a); }
         rect(c,785,255,955,295,0xff57483e);
         text(c,"PLATFORM 2",870,281,8,0xffffe8c8,true);
-        if(trainArrived) drawTrain(c,850,650);
-        else text(c,"THE PLATFORM IS QUIET",550,530,9,0xff756b5a,false);
-        // Passengers wait on the platform, not between the rails.
-        drawPerson(c,345,625,0xff8f817e,false);
-        drawPerson(c,465,625,0xff78939a,false);
-        drawPerson(c,555,625,0xffb68d72,false);
+        if(trainArrived) drawTrain(c,850,650); else text(c,"THE PLATFORM IS QUIET",550,530,9,0xff756b5a,false);
+        drawPerson(c,345,625,0xff8f817e,false); drawPerson(c,465,625,0xff78939a,false); drawPerson(c,555,625,0xffb68d72,false);
         speechBubble(c,350,586,"Westridge?");
-        drawWorldArrow(c,trainX(),trainY());
-        drawPlayer(c,px,py);
+        drawWorldArrow(c,trainX(),trainY()); drawPlayer(c,px,py);
         worldBorder(c,1100,1000);
         c.restore();
     }
@@ -939,11 +1045,9 @@ public class GameView extends View {
         rect(c,0,0,360,800,0xf20b1418);
         rect(c,15,90,345,760,0xffe2d4b6);
         text(c,"MAP",180,72,14,0xffffedcf,true);
-        // A compact schematic map with the actual major landmarks.
         if(location==0) {
             rect(c,28,125,332,720,0xff8baa77);
-            rect(c,28,620,332,720,0xffd5c49e);
-            rect(c,28,670,332,720,0xff4b9298);
+            rect(c,28,620,332,720,0xffd5c49e); rect(c,28,670,332,720,0xff4b9298);
             for(int y=185;y<620;y+=120) rect(c,28,y,332,y+12,0xff606a69);
             for(int x=90;x<332;x+=80) rect(c,x,125,x+12,620,0xff606a69);
             for(float[] b:buildings) {
@@ -951,37 +1055,46 @@ public class GameView extends View {
                 float r=28+b[2]/3500f*304, bot=125+b[3]/2900f*595;
                 rect(c,x,y,r,bot,0xffc18c70);
             }
-            rect(c,302,360,327,485,0xff8e684c);
-            text(c,"STATION",300,350,6,0xff493d34,true);
+            // Beach umbrellas and towels are visible in the map's southern strip.
+            for(int x=60;x<320;x+=43) { rect(c,x,637,x+19,644,0xffd6b875); c.drawCircle(x+9,655,5,palette(0xffd36f66)); }
+            rect(c,302,360,327,485,0xff8e684c); text(c,"STATION",300,350,6,0xff493d34,true);
             text(c,"BEACH",180,680,7,0xfff5e8c8,true);
             float mx=28+px/3500f*304, my=125+py/2900f*595;
-            c.drawCircle(mx,my,6,palette(0xffd83d3d));
-            text(c,"YOU",mx,my-10,6,0xff3b3030,true);
+            c.drawCircle(mx,my,6,palette(0xffd83d3d)); text(c,"YOU",mx,my-10,6,0xff3b3030,true);
         } else if(location==1) {
-            rect(c,28,125,332,720,0xffbca98b);
-            rect(c,28,500,332,560,0xff444d4d);
-            rect(c,28,560,332,590,0xff353d3d);
-            rect(c,75,175,180,310,0xff927a60);
-            rect(c,210,380,315,500,0xff8c6b50);
-            c.drawCircle(175,565,6,palette(0xffd83d3d));
-            text(c,"YOU",185,562,6,0xff3b3030,true);
+            rect(c,28,125,332,720,0xffbca98b); rect(c,28,500,332,560,0xff444d4d); rect(c,28,560,332,590,0xff353d3d);
+            rect(c,55,175,305,470,0xffe5d7bb);
+            for(int x=80;x<305;x+=70) { rect(c,x,205,x+30,285,0xff78999a); rect(c,x+32,205,x+34,285,0xff55483d); }
+            for(int x=70;x<300;x+=58) { rect(c,x,385,x+36,396,0xff9b704d); rect(c,x+3,375,x+33,384,0xffc18d5c); }
+            c.drawCircle(175,565,6,palette(0xffd83d3d)); text(c,"YOU",185,562,6,0xff3b3030,true);
             text(c,trainArrived?"TRAIN":"PLATFORM",260,535,7,0xfff4e4c3,true);
         } else {
-            rect(c,28,125,332,720,0xff8baa77);
-            rect(c,195,230,320,480,0xff4a9da0);
-            rect(c,208,245,308,465,0xff73b7ad);
-            rect(c,35,405,205,435,0xffd5c49e);
-            for(float[] t:pondTrees) {
-                float x=28+t[0]/2700f*304, y=125+t[1]/2100f*595;
-                c.drawCircle(x,y,3,palette(0xff426c4d));
+            // Same coordinate system and landmarks as the actual Westridge world.
+            c.save(); c.translate(28,125); c.scale(304f/2700f,595f/2100f);
+            rect(c,0,0,2700,2100,0xff91ad7d);
+            for(int y=80;y<2050;y+=210) for(int x=80;x<2650;x+=230) {
+                if(!inside(x,y,1760,480,2480,1250)) c.drawCircle(x,y,8,palette(0xff6c9764));
             }
-            c.drawCircle(28+px/2700f*304,125+py/2100f*595,6,palette(0xffd83d3d));
-            c.drawCircle(28+ciroX/2700f*304,125+ciroY/2100f*595,5,palette(0xff272d30));
-            text(c,"MIRRORWATER",255,215,7,0xfff4e4c3,true);
-            if(ciroRevealed) text(c,"CIRO",28+ciroX/2700f*304,125+ciroY/2100f*595-10,6,0xff292f30,true);
+            drawPondPath(c);
+            android.graphics.Path miniWater=new android.graphics.Path();
+            miniWater.moveTo(1850,620); miniWater.cubicTo(1880,535,1980,485,2090,500);
+            miniWater.cubicTo(2220,480,2370,560,2400,700); miniWater.cubicTo(2435,835,2380,995,2300,1095);
+            miniWater.cubicTo(2210,1195,2095,1205,1995,1165); miniWater.cubicTo(1885,1120,1815,1025,1825,920);
+            miniWater.cubicTo(1810,805,1815,700,1850,620); miniWater.close();
+            drawFilledPath(c,miniWater,0xff438b91);
+            for(float[] t:pondTrees) drawTree(c,t[0],t[1]);
+            for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
+            rect(c,68,705,394,1035,0xff705b48); rect(c,82,720,380,1020,0xffd8c8a8);
+            rect(c,2250,1515,2550,1784,0xff71533f); rect(c,2280,1515,2520,1765,0xffd5b98d);
+            rect(c,2275,1580,2525,1600,0xff8b5148);
+            rect(c,1770,480,2470,1260,0x224b7770);
+            c.drawCircle(px,py,26,palette(0xffd83d3d));
+            if(ciroRevealed) text(c,"CIRO",ciroX,ciroY-34,34,0xff292f30,true);
+            else c.drawCircle(ciroX,ciroY,24,palette(0xff272d30));
+            text(c,"MIRRORWATER",2100,465,42,0xfff4e4c3,true);
+            c.restore();
         }
-        rect(c,8,68,47,108,0xffe6c45f);
-        text(c,"<",27,96,23,0xff283431,true);
+        rect(c,8,68,47,108,0xffe6c45f); text(c,"<",27,96,23,0xff283431,true);
         text(c,"TAP < TO CLOSE",180,744,7,0xff4a5046,false);
     }
 
@@ -1157,6 +1270,7 @@ public class GameView extends View {
             switchLocation(target);
         }
         if(showNotice && now>noticeUntil) showNotice=false;
+        if(screen==2 && now-lastSaveAt>1000) saveProgress();
         if(screen!=2 || mapOpen) return;
 
         if(location==0) {
