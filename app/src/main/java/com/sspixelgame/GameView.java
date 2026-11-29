@@ -366,12 +366,12 @@ public class GameView extends View {
     }
 
     private void drawStationExterior(Canvas c) {
-        drawHouse(c,3160,1110,3420,1640);
+        drawHouse(c,3160,1110,3420,1560);
         rect(c,3180,1130,3400,1180,0xff6e5044);
         text(c,"GREYWICK STATION",3290,1163,8,0xffffedc9,true);
-        rect(c,3240,1590,3330,1648,0xff3c3430);
-        rect(c,3252,1600,3318,1648,0xffb9a17c);
-        rect(c,3260,1610,3310,1640,0xff5e7d82);
+        rect(c,3240,1505,3330,1560,0xff3c3430);
+        rect(c,3252,1515,3318,1560,0xffb9a17c);
+        rect(c,3260,1525,3310,1555,0xff5e7d82);
         rect(c,3090,1660,3420,1695,0xffb7a58a);
         text(c,"PLATFORM / STATION",3250,1090,7,0xfff7e8c8,true);
     }
@@ -841,8 +841,9 @@ public class GameView extends View {
         float maxW=location==2?2700:worldW,maxH=location==2?2100:worldH;
         if(x<25||y<25||x>maxW-25||y>maxH-25) return true;
         if(location==0) {
+            if(y>2520) return true;
             if(insideAny(x,y,buildings,0)) return true;
-            if(inside(x,y,3160,1110,3420,1640) && !(x>3230&&x<3340&&y>1580&&y<1710)) return true;
+            if(inside(x,y,3160,1110,3420,1560)) return true;
             for(float[] t:townTrees) if(!onRoad(t[0],t[1]) && distance(x,y,t[0],t[1])<26) return true;
             if(onRoad(x,y)) return false;
             return false;
@@ -884,7 +885,7 @@ public class GameView extends View {
 
     private boolean nearStationDoor() { return location==0&&distance(px,py,3285,1670)<150; }
     private float stationDoorX() { return 3285; }
-    private float stationDoorY() { return 1670; }
+    private float stationDoorY() { return 1580; }
     private float trainX() { return 850; }
     private float trainY() { return 650; }
     private boolean nearCiro() { return location==2&&distance(px,py,ciroX,ciroY)<125; }
@@ -892,7 +893,7 @@ public class GameView extends View {
     private void startAction() {
         if(location==0) {
             if(nearStationDoor()) {
-                if(interviews<6) { notice("ASK TWELVE RESIDENTS ABOUT THE STRANGE LIGHT FIRST.");return; }
+                if(interviews<12) { notice("ASK TWELVE RESIDENTS ABOUT THE STRANGE LIGHT FIRST.");return; }
                 beginTransition(1);return;
             }
             Npc nearest=null;float best=125;
@@ -902,7 +903,7 @@ public class GameView extends View {
             }
             if(nearest==null) {notice("NO ONE IS CLOSE ENOUGH. TRY THE SIDEWALKS OR THE SQUARE.");return;}
             talkingTo=nearest;dialogName="???";showDialog=true;
-            if(!nearest.met) {nearest.met=true;interviews++;notice("A RUMOUR ADDED  /  "+interviews+" OF 6 RESIDENTS");}
+            if(!nearest.met) {nearest.met=true;interviews++;notice("A RUMOUR ADDED  /  "+interviews+" OF 12 RESIDENTS");}
         } else if(location==1) {
             if(trainArrived && distance(px,py,trainX(),trainY())<250) beginTransition(2);
             else notice(trainArrived?"THE TRAIN DOORS ARE OPEN.":"THE PLATFORM IS EMPTY. WAIT FOR THE TRAIN.");
