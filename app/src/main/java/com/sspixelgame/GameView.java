@@ -616,8 +616,8 @@ public class GameView extends View {
         text(c,"TICKETS",550,352,10,0xff514238,true);
         drawPerson(c,550,278,0xffc48f6f,false);
         // Waiting benches sit against the side walls, paired and evenly spaced.
-        drawStationBench(c,150,470); drawStationBench(c,330,470);
-        drawStationBench(c,770,470); drawStationBench(c,950,470);
+        drawStationBench(c,150,520); drawStationBench(c,330,520);
+        drawStationBench(c,770,520); drawStationBench(c,950,520);
         // Luggage and matching planters anchor both corners.
         rect(c,45,470,90,520,0xff76583f); rect(c,51,455,84,480,0xff66815e);
         rect(c,1010,470,1055,520,0xff76583f); rect(c,1016,455,1049,480,0xff66815e);
@@ -1232,6 +1232,17 @@ public class GameView extends View {
         rect(c,x+20,y+4,x+24,y+15,0xff554b3d);
     }
 
+    private void drawStationBench(Canvas c,float x,float y) {
+        // The backrest faces the wall, with a solid seat and two sturdy supports.
+        rect(c,x-34,y+5,x+34,y+18,0xff493b32);
+        rect(c,x-31,y+7,x+31,y+15,0xff986b48);
+        rect(c,x-33,y-5,x+33,y+5,0xff5b4435);
+        rect(c,x-30,y-4,x+30,y+2,0xffc08d5c);
+        rect(c,x-27,y+2,x-23,y+24,0xff514237);
+        rect(c,x+23,y+2,x+27,y+24,0xff514237);
+        rect(c,x-36,y+17,x+36,y+20,0xffd0b38a);
+    }
+
     private void drawTree(Canvas c,float x,float y) {
         rect(c,x-5,y+10,x+5,y+30,0xff76523c);
         rect(c,x-20,y-12,x+20,y+18,0xff326d4a);
@@ -1497,6 +1508,7 @@ public class GameView extends View {
             notice("THE BLUE LANTERN. WARM LIGHT, QUIET MUSIC, AND PEOPLE TALKING.");
         }
         fadeAlpha=0;
+        saveProgress();
     }
 
     private void beginTransition(int target) {
