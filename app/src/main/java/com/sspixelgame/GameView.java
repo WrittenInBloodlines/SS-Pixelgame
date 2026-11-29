@@ -237,7 +237,13 @@ public class GameView extends View {
             if(clueCount>=3) foundBell=true;
         }
     }
-    private void updateWorldUnused() {}\n    private void updateJoystick(float x,float y) { float dx=x-80,dy=y-700,d=(float)Math.sqrt(dx*dx+dy*dy); float divisor=Math.max(1,Math.min(48,d)); moveX=dx/divisor; moveY=dy/divisor; }
+    private void updateJoystick(float x,float y) {
+        float dx=x-80, dy=y-700;
+        float d=(float)Math.sqrt(dx*dx+dy*dy);
+        float divisor=Math.max(1,Math.min(48,d));
+        moveX=dx/divisor;
+        moveY=dy/divisor;
+    }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x=e.getX()/scale, y=e.getY()/scale;
@@ -298,18 +304,31 @@ public class GameView extends View {
         String name,type;float x,y,speed,targetX,targetY;int color;boolean met=false;
         int pause=0;
         Npc(String n,float xx,float yy,int co,float sp,String ty){name=n;x=xx;y=yy;color=co;speed=sp;type=ty;newTarget();}
-        void newTarget(){targetX=x+random.nextInt(241)-120;targetY=y+random.nextInt(241)-120;targetX=Math.max(50,Math.min(worldW-50,targetX));targetY=Math.max(50,Math.min(worldH-50,targetY));pause=30+random.nextInt(100);}
+        void newTarget(){
+            for(int attempt=0;attempt<12;attempt++){
+                float tx=x+random.nextInt(241)-120;
+                float ty=y+random.nextInt(241)-120;
+                tx=Math.max(50,Math.min(worldW-50,tx));
+                ty=Math.max(50,Math.min(worldH-50,ty));
+                if(!blocked(tx,ty)){targetX=tx;targetY=ty;break;}
+            }
+            pause=30+random.nextInt(100);
+        }
         void update(ArrayList<Npc> all,float w,float h){
             if(pause>0){pause--;return;}
             float dx=targetX-x,dy=targetY-y,d=(float)Math.sqrt(dx*dx+dy*dy);
             if(d<8){newTarget();return;}
             float vx=dx/Math.max(1,d),vy=dy/Math.max(1,d);
-            // Give nearby people space instead of walking through them.
-            for(Npc other:all) if(other!=this){float ox=x-other.x,oy=y-other.y,od=(float)Math.sqrt(ox*ox+oy*oy);if(od<48&&od>0){vx+=ox/od*1.7f;vy+=oy/od*1.7f;}}
-            float vl=(float)Math.sqrt(vx*vx+vy*vy);vx/=Math.max(1,vl);vy/=Math.max(1,vl);
+            // Keep a little distance from other residents.
+            for(Npc other:all) if(other!=this){
+                float ox=x-other.x,oy=y-other.y,od=(float)Math.sqrt(ox*ox+oy*oy);
+                if(od<48&&od>0){vx+=ox/od*1.7f;vy+=oy/od*1.7f;}
+            }
+            float vl=(float)Math.sqrt(vx*vx+vy*vy);
+            vx/=Math.max(1,vl);vy/=Math.max(1,vl);
             float pace=speed/40f;
             float nx=x+vx*pace,ny=y+vy*pace;
-            if(nx<40||ny<40||nx>w-40||ny>h-40){newTarget();return;}
+            if(nx<40||ny<40||nx>w-40||ny>h-40||blocked(nx,ny)){newTarget();return;}
             x=nx;y=ny;
             if(random.nextInt(500)==0)newTarget();
         }
