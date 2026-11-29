@@ -996,7 +996,7 @@ public class GameView extends View {
         } else if(location==2 && talkingTo==null) {
             if(dialogIndex<activeLines.length) wrap(c,activeLines[dialogIndex],27,558,306,16,0xfff3f0e5);
             if(dialogIndex<activeLines.length-1) button(c,"CONTINUE",235,735,333,770,true);
-            else if(!ciroRevealed) button(c,"LET HIM INTRODUCE HIMSELF",25,735,333,770,true);
+            else if(!ciroRevealed) button(c,"CONTINUE",235,735,333,770,true);
             else button(c,"CONTINUE",235,735,333,770,true);
         }
         if(location==2 && dialogIndex>=activeLines.length && ciroRevealed && !showNotice) {
