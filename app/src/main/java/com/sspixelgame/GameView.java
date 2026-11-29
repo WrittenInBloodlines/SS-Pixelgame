@@ -34,9 +34,9 @@ public class GameView extends View {
     private float fadeAlpha = 0;
     private int transitionTo = -1;
     private Npc talkingTo;
-    private float ciroX = 1960, ciroY = 940;
+    private float ciroX = 1650, ciroY = 940;
     private int ciroPath = 0;
-    private final float[][] ciroRoute = {{2130,1110},{2250,1320},{2310,1510},{2370,1640}};
+    private final float[][] ciroRoute = {{1650,1325},{2180,1325},{2180,1810},{2400,1830}};
 
     // Every building is placed inside a city block, never on a road.
     private final float[][] buildings = {
@@ -66,10 +66,10 @@ public class GameView extends View {
     };
     private final float[][] pondTrees = {
         {850,650},{950,590},{1060,640},{1160,570},{1260,640},{1360,570},
-        {1470,640},{1570,570},{1680,650},{1770,740},{1860,1440},{1740,1510},
+        {1470,640},{1570,570},{1680,650},{1770,740},
         {1600,1570},{1450,1500},{1320,1580},{1180,1500},{1050,1580},
         {650,1050},{760,1160},{850,1260},{980,1180},{1120,1270},{1280,1180},
-        {1430,1280},{1560,1170},{1710,1270},{1850,1160},{1980,1320}
+        {1430,1280},{1560,1170},{1710,1270},{1850,1160}
     };
 
     public GameView(Context context) {
@@ -217,7 +217,7 @@ public class GameView extends View {
         screen = 2;
         location = 0;
         worldW = 3500; worldH = 2900;
-        px = 420; py = 1320;
+        px = 1200; py = 950;
         interviews = 0;
         startedAt = System.currentTimeMillis();
         nextCarAt = startedAt + 4200;
@@ -240,6 +240,7 @@ public class GameView extends View {
         if (location != 3) drawWorldHud(c);
         if (mapOpen) drawFullMap(c);
         if (showDialog) drawDialog(c);
+        if (choicePanel) drawCafeChoice(c);
         if (showNotice && System.currentTimeMillis() < noticeUntil && !mapOpen) {
             rect(c,25,104,335,146,0xee101719);
             wrap(c,noticeText,38,122,284,12,0xfff6f0df);
@@ -331,7 +332,6 @@ public class GameView extends View {
         }
         drawStationExterior(c);
         worldBorder(c,worldW,worldH);
-        c.restore();
     }
 
     private void drawHouse(Canvas c,float l,float t,float r,float b) {
@@ -417,7 +417,7 @@ public class GameView extends View {
         rect(c,0,530,1100,545,0xffffdf9b);
         rect(c,790,245,940,285,0xff5a5046);
         text(c,"PLATFORM 2",865,270,8,0xffffe8c8,true);
-        if(trainArrived) drawTrain(c,440,575);
+        if(trainArrived) drawTrain(c,850,650);
         else text(c,"THE PLATFORM IS QUIET",550,510,9,0xff756b5a,false);
         drawPerson(c,330,330,0xff8f817e,false);
         speechBubble(c,350,292,"No timetable...");
@@ -438,6 +438,11 @@ public class GameView extends View {
         rect(c,550,1000,720,1260,0xffe0d0aa);
         rect(c,680,1180,1700,1320,0xffc8b991);
         rect(c,680,1200,1700,1300,0xffe0d0aa);
+        rect(c,1500,1320,2240,1450,0xffc8b991);
+        rect(c,1520,1340,2220,1430,0xffe0d0aa);
+        rect(c,2140,1400,2240,1840,0xffc8b991);
+        rect(c,2160,1420,2220,1810,0xffe0d0aa);
+        rect(c,2160,1780,2440,1860,0xffe0d0aa);
         // Pond bank, water and highlights.
         rect(c,1700,420,2530,1320,0xffb5b18b);
         rect(c,1770,480,2470,1260,0xff3d8792);
@@ -559,7 +564,7 @@ public class GameView extends View {
         rect(c,8,68,47,108,0xffe6c45f);
         text(c,mapOpen ? "<" : ">",27,96,23,0xff283431,true);
         if(location==0) {
-            textRight(c,"RUMOURS "+interviews+"/6",350,94,8,0xffffedcf,true);
+            textRight(c,"RUMOURS "+interviews+"/12",350,94,8,0xffffedcf,true);
         } else if(location==1) {
             textRight(c,trainArrived?"TRAIN ARRIVED":"WAITING FOR TRAIN",350,94,7,0xffffedcf,true);
         } else if(location==2 && !ciroRevealed) {
@@ -575,15 +580,15 @@ public class GameView extends View {
             float ty=location==0?stationDoorY():location==1?trainY():ciroY;
             drawCompass(c,tx,ty);
         }
-        if(location==0 && interviews<6) {
-            text(c,"SPEAK TO SIX RESIDENTS",180,626,7,0xfff5e5c4,false);
+        if(location==0 && interviews<12) {
+            text(c,"SPEAK TO TWELVE RESIDENTS",180,626,7,0xfff5e5c4,false);
         }
     }
 
     private void drawFullMap(Canvas c) {
         rect(c,0,0,360,800,0xf20b1418);
         rect(c,15,90,345,760,0xffe2d4b6);
-        text(c,180,72,"MAP",14,0xffffedcf,true);
+        text(c,"MAP",180,72,14,0xffffedcf,true);
         // A compact schematic map with the actual major landmarks.
         if(location==0) {
             rect(c,28,125,332,720,0xff8baa77);
@@ -843,15 +848,15 @@ public class GameView extends View {
         if(location==0) {
             if(insideAny(x,y,buildings,0)) return true;
             if(inside(x,y,3160,1110,3420,1640) && !(x>3230&&x<3340&&y>1580&&y<1710)) return true;
-            for(float[] t:townTrees) if(distance(x,y,t[0],t[1])<26) return true;
+            for(float[] t:townTrees) if(!onRoad(t[0],t[1]) && distance(x,y,t[0],t[1])<26) return true;
             if(onRoad(x,y)) return false;
             return false;
         }
         if(location==2) {
             if(insideAny(x,y,pondBuildings,0)) return true;
-            for(float[] t:pondTrees) if(distance(x,y,t[0],t[1])<25) return true;
+            for(float[] t:pondTrees) if(!pondPath(t[0],t[1]) && distance(x,y,t[0],t[1])<25) return true;
             if(inside(x,y,1770,480,2470,1260)) return true;
-            if(inside(x,y,2250,1460,2550,1790)) return true;
+            if(inside(x,y,2250,1460,2550,1790) && !(x>2360&&x<2445&&y>1760&&y<1860)) return true;
             return false;
         }
         return false;
@@ -874,7 +879,8 @@ public class GameView extends View {
 
     private boolean pondPath(float x,float y) {
         return (x>120&&x<1900&&y>840&&y<1050)||(x>550&&x<720&&y>1000&&y<1260)||
-               (x>680&&x<1700&&y>1180&&y<1320);
+               (x>680&&x<1700&&y>1180&&y<1320)||(x>1500&&x<2240&&y>1320&&y<1450)||
+               (x>2140&&x<2240&&y>1400&&y<1840)||(x>2160&&x<2440&&y>1780&&y<1860);
     }
 
     private boolean inside(float x,float y,float l,float t,float r,float b) {
@@ -891,7 +897,7 @@ public class GameView extends View {
     private void startAction() {
         if(location==0) {
             if(nearStationDoor()) {
-                if(interviews<6) { notice("ASK SIX RESIDENTS ABOUT THE STRANGE LIGHT FIRST.");return; }
+                if(interviews<6) { notice("ASK TWELVE RESIDENTS ABOUT THE STRANGE LIGHT FIRST.");return; }
                 beginTransition(1);return;
             }
             Npc nearest=null;float best=125;
@@ -986,7 +992,7 @@ public class GameView extends View {
             notice("THE STATION IS ALMOST EMPTY. THE WHITE ARROW POINTS TO THE PLATFORM.");
         } else if(location==2) {
             worldW=2700;worldH=2100;px=220;py=930;
-            ciroX=1960;ciroY=940;ciroPath=0;
+            ciroX=1650;ciroY=940;ciroPath=0;
             ciroRevealed=false;ciroMet=false;cafeAccepted=false;ciroWalking=false;
             notice("WESTRIDGE. FOLLOW THE PATH TOWARD MIRRORWATER POND.");
         } else if(location==3) {
@@ -1072,53 +1078,6 @@ public class GameView extends View {
             else row=test;
         }
         if(!row.isEmpty()) textLeft(c,row,x,yy,10,color,false);
-    }
-
-    private void drawWorldArrow(Canvas c,float tx,float ty) {
-        float angle=(float)Math.atan2(ty-py,tx-px);
-        float ax=px+(float)Math.cos(angle)*54,ay=py+(float)Math.sin(angle)*54;
-        p.setColor(Color.WHITE);p.setStyle(Paint.Style.FILL);
-        android.graphics.Path path=new android.graphics.Path();
-        path.moveTo(ax+(float)Math.cos(angle)*15,ay+(float)Math.sin(angle)*15);
-        path.lineTo(ax+(float)Math.cos(angle+2.5f)*11,ay+(float)Math.sin(angle+2.5f)*11);
-        path.lineTo(ax+(float)Math.cos(angle-2.5f)*11,ay+(float)Math.sin(angle-2.5f)*11);
-        path.close();c.drawPath(path,p);
-    }
-
-    private void drawCompass(Canvas c,float tx,float ty) {
-        float angle=(float)Math.atan2(ty-py,tx-px),cx=180,cy=90;
-        p.setColor(Color.WHITE);p.setStyle(Paint.Style.FILL);
-        android.graphics.Path path=new android.graphics.Path();
-        path.moveTo(cx+(float)Math.cos(angle)*12,cy+(float)Math.sin(angle)*12);
-        path.lineTo(cx+(float)Math.cos(angle+2.5f)*9,cy+(float)Math.sin(angle+2.5f)*9);
-        path.lineTo(cx+(float)Math.cos(angle-2.5f)*9,cy+(float)Math.sin(angle-2.5f)*9);
-        path.close();c.drawPath(path,p);
-    }
-
-    private void drawWorldHud(Canvas c) {
-        // HUD is painted after the world, so its controls stay fixed on screen.
-    }
-
-    private void drawDialog(Canvas c) {
-        if(location==0 && talkingTo!=null) {
-            rect(c,10,500,350,786,0xf20c1518);
-            rect(c,10,500,350,504,0xffe4c56f);
-            textLeft(c,"???",27,528,10,0xffffe5c4,true);
-            wrap(c,talkingTo.line,27,557,306,15,0xfff3f0e5);
-            wrap(c,"The resident glances toward the old railway, then looks away.",27,640,306,14,0xffc2d0c8);
-            button(c,"THANKS",245,735,333,770,true);
-        } else if(location==2 && talkingTo==null && showDialog) {
-            rect(c,10,500,350,786,0xf20c1518);
-            rect(c,10,500,350,504,0xffe4c56f);
-            textLeft(c,dialogName,27,528,10,0xffffe5c4,true);
-            if(noCafeBranch) {
-                wrap(c,activeLines[dialogIndex],27,557,306,16,0xfff3f0e5);
-                button(c,dialogIndex<activeLines.length-1?"CONTINUE":"END SCENE",235,735,333,770,true);
-            } else {
-                wrap(c,activeLines[dialogIndex],27,557,306,16,0xfff3f0e5);
-                button(c,dialogIndex<activeLines.length-1?"CONTINUE":"CONTINUE",235,735,333,770,true);
-            }
-        }
     }
 
     private void drawWorldHudUnused(Canvas c) {}
