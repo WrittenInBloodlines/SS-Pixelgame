@@ -570,7 +570,11 @@ public class GameView extends View {
         if(!talkingTo.met) {
             talkingTo.met=true;
             if(area==0 && isClueNpc(talkingTo.name)) addClue(clueIndex(talkingTo.name));
-            if(area==2) {\n                if(talkingTo.name.equals("LENA")) addClue(3);\n                else if(talkingTo.name.equals("OSCAR")) addClue(4);\n                else if(talkingTo.name.equals("THE GIRL IN BLUE")) addClue(5);\n            }
+            if(area==2) {
+                if(talkingTo.name.equals("LENA")) addClue(3);
+                else if(talkingTo.name.equals("OSCAR")) addClue(4);
+                else if(talkingTo.name.equals("THE GIRL IN BLUE")) addClue(5);
+            }
         }
     }
 
