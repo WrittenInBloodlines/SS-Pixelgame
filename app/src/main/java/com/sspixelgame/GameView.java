@@ -522,9 +522,19 @@ public class GameView extends View {
         rect(c,130,180,230,195,0xffd4b68a);
         drawPerson(c,180,205,0xffd6a06d,false);
         text(c,"BAR",180,158,7,0xffffe9c7,true);
-        // Alex and Ciro are foreground characters.
-        drawAlex(c,145,700);
-        drawCiro(c,220,700);
+        // Once the order is chosen, Alex and Ciro sit together at a small table.
+        if(cafeStage>=2) {
+            drawBench(c,185,535);
+            rect(c,112,478,255,490,0xff815b40);
+            rect(c,120,490,247,496,0xffc28c5e);
+            rect(c,125,496,132,540,0xff5d4535);
+            rect(c,235,496,242,540,0xff5d4535);
+            drawAlex(c,150,465);
+            drawCiro(c,220,465);
+        } else {
+            drawAlex(c,145,520);
+            drawCiro(c,220,520);
+        }
         if(cafeStage<2) {
             rect(c,12,575,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,600,9,0xffffe4c4,true);
@@ -540,7 +550,7 @@ public class GameView extends View {
         } else if(cafeStage==2) {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"“So, Alex,” Ciro says, settling into his chair, “what made you come all the way to Greywick? Was it really only the rumour?”",28,615,300,14,Color.WHITE);
+            wrap(c,"“So, Alex,” Ciro says, settling into his chair with his espresso macchiato, “and your "+drinkName()+"? What made you come all the way to Greywick? Was it really only the rumour?”",28,615,300,14,Color.WHITE);
             button(c,"TELL HIM ABOUT THE RUMOUR",25,720,335,760,true);
         } else {
             rect(c,12,565,348,780,0xf20c1516);
@@ -1013,6 +1023,13 @@ public class GameView extends View {
     }
 
     private void updateNpc(Npc n) { n.update(); }
+
+    private String drinkName() {
+        if(playerDrink==0) return "latte";
+        if(playerDrink==1) return "tea";
+        if(playerDrink==2) return "hot chocolate";
+        return "drink";
+    }
 
     private void drawCafeChoice(Canvas c) {
         rect(c,12,560,348,785,0xf20c1516);
