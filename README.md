@@ -1,17 +1,17 @@
-# Alex & Ciro: The White Light
+# The White Light
 
-A portrait-mode, top-down pixel mystery for Android. The playable character is an unnamed visitor investigating rumours about a strange, possibly non-human figure. Alex is the person behind the vampire rumour, not the player character. Ciro knows Alex and pretends not to believe the stories so he does not expose the person he is with.
+A portrait-mode, top-down pixel mystery for Android. Explore Greywick, listen to the residents, and follow a strange story beyond the old railway.
 
 ## Story and gameplay
-- A short opening story introduces the rumours spreading through Greywick about something that may not be human.
-- Explore a colourful town map with varied 2D houses, connected streets, sidewalks, parks, gardens, a beach, a forest edge and the old station.
-- Speak to twelve residents, all initially shown as `???`, and hear different opinions about the strange light and the vampire rumour.
-- Enter the old station, find the platform and board the train to Westridge.
-- Follow a white direction arrow through the second map to Mirrorwater Pond, where the only person waiting is also named `???`.
-- Get to know Ciro, who acts as though he knows nothing about the rumour. Choose whether to visit the Blue Lantern café, follow him there if you agree, choose your own drink, and share a longer conversation.
-- The café is a separate interior scene with customers, tables and speech bubbles.
+- A short opening introduces rumours about unusual sightings around Greywick.
+- Explore the colourful town, its houses, streets, parks, gardens, beach and old station.
+- Speak to twelve residents, all initially shown as `???`, and hear different opinions about the strange light.
+- Enter the old station, wait on the passenger platform and board the detailed train to Westridge.
+- Explore the second map, follow winding paths through the meadow and around Mirrorwater Pond, and meet a stranger whose name is revealed through conversation.
+- Decide whether to visit the Blue Lantern café, follow your new acquaintance there, choose a drink, and enjoy a longer conversation.
+- The café has a detailed exterior, a furnished interior, seated customers, tables, chairs and speech bubbles.
 - Yellow `>` opens the full map; yellow `<` closes it.
-- Scene changes are direct cuts rather than black-screen fades.
+- Scene changes use direct cuts to avoid a stuck black-screen transition.
 - No combat, XP or RPG leveling.
 
 ## Controls
@@ -21,7 +21,7 @@ A portrait-mode, top-down pixel mystery for Android. The playable character is a
 - Tap the yellow map arrow in the upper-left corner to open or close the map.
 
 ## Build
-The GitHub Actions workflow **Build The Quiet Place APK** builds a debug APK on every push to `main`, and can also be started manually from the Actions tab.
+The GitHub Actions workflow **Build The Quiet Place APK** builds a debug APK on every push to `main`.
 
 Artifact name: `The-Quiet-Place-debug`
 
