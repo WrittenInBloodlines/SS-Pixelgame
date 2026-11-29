@@ -25,7 +25,7 @@ public class GameView extends View {
     private boolean running = true, sound = true, joystickTouch = false;
     private boolean mapOpen = false, showDialog = false, showNotice = false;
     private boolean ciroRevealed = false, ciroMet = false, cafeAccepted = false;
-    private boolean trainArrived = false, cafeOrderChosen = false, endingShown = false;
+    private boolean trainArrived = false, cafeOrderChosen = false, endingShown = false, pondStationExited = false;
     private boolean noCafeBranch = false, ciroWalking = false, cafeInside = false;
     private int interviews = 0, dialogIndex = 0, cafeStage = 0, playerDrink = -1;
     private String[] activeLines = new String[0];
@@ -458,9 +458,20 @@ public class GameView extends View {
         for(float[] t:pondTrees) if(!nearBuilding(t[0],t[1],pondBuildings) && !pondPath(t[0],t[1])) drawTree(c,t[0],t[1]);
         for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
         drawCafeExterior(c);
-        // The small station exit behind the player.
-        rect(c,80,720,300,840,0xff927f67);
-        text(c,"WESTRIDGE",190,710,8,0xffffe6c2,true);
+        // Arrival station interior: the white arrow leads through the east-side exit.
+        rect(c,80,720,380,1020,0xff806c58);
+        rect(c,105,745,355,995,0xffcbb994);
+        rect(c,105,745,355,770,0xff9a7656);
+        rect(c,105,970,355,995,0xff9a7656);
+        rect(c,105,745,130,995,0xff9a7656);
+        rect(c,330,745,355,830,0xff9a7656);
+        rect(c,330,920,355,995,0xff9a7656);
+        rect(c,355,830,380,920,0xff5d4939);
+        rect(c,362,842,380,908,0xffd9c18c);
+        text(c,"WESTRIDGE STATION",230,765,8,0xffffe6c2,true);
+        rect(c,165,825,280,840,0xff80654c);
+        rect(c,180,840,188,885,0xff80654c);
+        rect(c,258,840,266,885,0xff80654c);
         if(!ciroRevealed) {
             drawCiro(c,ciroX,ciroY);
             if(distance(px,py,ciroX,ciroY)<210) {
@@ -474,8 +485,8 @@ public class GameView extends View {
                 text(c,"CIRO",ciroX,ciroY-32,7,Color.WHITE,true);
             }
         }
-        if(cafeAccepted || noCafeBranch) drawWorldArrow(c,ciroX,ciroY);
-        else if(!ciroMet) drawWorldArrow(c,ciroX,ciroY);
+        if(cafeAccepted || noCafeBranch) drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
+        else if(!ciroMet) drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
         drawAlex(c,px,py);
         drawBench(c,1600,1450);
         worldBorder(c,2700,2100);
@@ -572,17 +583,17 @@ public class GameView extends View {
             textRight(c,"RUMOURS "+interviews+"/12",350,94,8,0xffffedcf,true);
         } else if(location==1) {
             textRight(c,trainArrived?"TRAIN ARRIVED":"WAITING FOR TRAIN",350,94,7,0xffffedcf,true);
-        } else if(location==2 && !ciroRevealed) {
-            textRight(c,"MIRRORWATER POND",350,94,7,0xffffedcf,true);
+        } else if(location==2) {
+            textRight(c,pondStationExited?"MIRRORWATER POND":"EXIT THE STATION",350,94,7,0xffffedcf,true);
         }
         if(location!=3) {
             drawJoystick(c);
             if(location==0) button(c,nearStationDoor()?"ENTER":"TALK",242,663,350,724,false);
             else if(location==1) button(c,trainArrived && distance(px,py,trainX(),trainY())<240?"BOARD":"LOOK",242,663,350,724,false);
-            else button(c,nearCiro()?"TALK":"LOOK",242,663,350,724,false);
+            else button(c,!pondStationExited && nearPondExit()?"EXIT":nearCiro()?"TALK":"LOOK",242,663,350,724,false);
             text(c,"MOVE",80,638,7,0xffe0e0d0,false);
-            float tx=location==0?stationDoorX():location==1?trainX():ciroX;
-            float ty=location==0?stationDoorY():location==1?trainY():ciroY;
+            float tx=location==0?stationDoorX():location==1?trainX():(!pondStationExited?390:ciroX);
+            float ty=location==0?stationDoorY():location==1?trainY():(!pondStationExited?870:ciroY);
             drawCompass(c,tx,ty);
         }
         if(location==0 && interviews<12) {
@@ -859,6 +870,10 @@ public class GameView extends View {
             return false;
         }
         if(location==2) {
+            if(inside(x,y,80,720,380,1020)) {
+                boolean exitGap=x>345&&x<425&&y>830&&y<920;
+                if(!exitGap && (x<105||x>355||y<745||y>995)) return true;
+            }
             if(insideAny(x,y,pondBuildings,0)) return true;
             for(float[] t:pondTrees) if(!pondPath(t[0],t[1]) && !nearBuilding(t[0],t[1],pondBuildings) && distance(x,y,t[0],t[1])<25) return true;
             if(inside(x,y,1770,480,2470,1260)) return true;
@@ -898,7 +913,8 @@ public class GameView extends View {
     private float stationDoorY() { return 1580; }
     private float trainX() { return 850; }
     private float trainY() { return 650; }
-    private boolean nearCiro() { return location==2&&distance(px,py,ciroX,ciroY)<125; }
+    private boolean nearCiro() { return location==2&&pondStationExited&&distance(px,py,ciroX,ciroY)<125; }
+    private boolean nearPondExit() { return location==2&&!pondStationExited&&distance(px,py,390,870)<115; }
 
     private void startAction() {
         if(location==0) {
@@ -918,6 +934,11 @@ public class GameView extends View {
             if(trainArrived && distance(px,py,trainX(),trainY())<250) beginTransition(2);
             else notice(trainArrived?"THE TRAIN DOORS ARE OPEN.":"THE PLATFORM IS EMPTY. WAIT FOR THE TRAIN.");
         } else if(location==2) {
+            if(!pondStationExited) {
+                if(nearPondExit()) { pondStationExited=true; notice("YOU STEP OUT OF WESTRIDGE STATION. FOLLOW THE WHITE ARROW TO MIRRORWATER."); }
+                else notice("FOLLOW THE WHITE ARROW TO THE STATION EXIT.");
+                return;
+            }
             if(nearCiro() && !ciroMet) startCiroConversation();
             else if(nearCiro() && ciroMet && !cafeAccepted && !noCafeBranch) startCiroConversation();
             else if(cafeAccepted && distance(px,py,ciroX,ciroY)<170) notice("CIRO IS WAITING FOR YOU TO CATCH UP.");
@@ -997,7 +1018,8 @@ public class GameView extends View {
             trainArrived=false;
             notice("THE STATION IS ALMOST EMPTY. THE WHITE ARROW POINTS TO THE PLATFORM.");
         } else if(location==2) {
-            worldW=2700;worldH=2100;px=220;py=930;
+            worldW=2700;worldH=2100;px=200;py=870;
+            pondStationExited=false;
             ciroX=1650;ciroY=940;ciroPath=0;
             ciroRevealed=false;ciroMet=false;cafeAccepted=false;ciroWalking=false;
             notice("WESTRIDGE. FOLLOW THE PATH TOWARD MIRRORWATER POND.");
