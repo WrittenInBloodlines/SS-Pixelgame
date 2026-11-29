@@ -391,14 +391,29 @@ public class GameView extends View {
     }
 
     private void drawStationExterior(Canvas c) {
-        drawHouse(c,3160,1110,3420,1560);
-        rect(c,3180,1130,3400,1180,0xff6e5044);
-        text(c,"GREYWICK STATION",3290,1163,8,0xffffedc9,true);
-        rect(c,3240,1505,3330,1560,0xff3c3430);
-        rect(c,3252,1515,3318,1560,0xffb9a17c);
-        rect(c,3260,1525,3310,1555,0xff5e7d82);
+        rect(c,3140,1118,3440,1570,0xff77705b);
+        rect(c,3160,1150,3420,1560,0xffd5c4a2);
+        android.graphics.Path roof=new android.graphics.Path();
+        roof.moveTo(3138,1160);roof.lineTo(3290,1045);roof.lineTo(3442,1160);roof.close();
+        p.setColor(0xff66514a);p.setStyle(Paint.Style.FILL);c.drawPath(roof,p);
+        rect(c,3160,1152,3420,1170,0xff4c403b);
+        rect(c,3180,1190,3400,1245,0xff745044);
+        rect(c,3190,1198,3390,1238,0xff9b7156);
+        text(c,"GREYWICK STATION",3290,1225,10,0xffffedcf,true);
+        for(int x=3185;x<=3375;x+=95) {
+            rect(c,x,1280,x+58,1400,0xff5b5148);
+            rect(c,x+5,1286,x+53,1393,0xff9fc0b8);
+            rect(c,x+28,1286,x+30,1393,0xffe7dfc7);
+            rect(c,x+5,1335,x+53,1337,0xffe7dfc7);
+        }
+        rect(c,3240,1450,3340,1560,0xff554239);
+        rect(c,3250,1460,3330,1560,0xff9b7454);
+        rect(c,3260,1470,3320,1550,0xff789a99);
+        rect(c,3278,1510,3282,1514,0xffffd68a);
+        rect(c,3220,1555,3360,1572,0xffb59a74);
         rect(c,3090,1660,3420,1695,0xffb7a58a);
-        text(c,"PLATFORM / STATION",3250,1090,7,0xfff7e8c8,true);
+        text(c,"PLATFORM  •  TICKETS",3250,1090,7,0xfff7e8c8,true);
+        drawStreetLamp(c,3100,1600);drawStreetLamp(c,3460,1600);
     }
 
     private void drawTownNpc(Canvas c,Npc n) {
@@ -414,33 +429,67 @@ public class GameView extends View {
 
     private void drawStationScene(Canvas c) {
         float camX=px-180, camY=py-390;
-        c.save(); c.translate(-camX,-camY);
-        rect(c,0,0,1100,1000,0xffb6a58a);
-        rect(c,0,0,1100,190,0xff8b7661);
-        rect(c,0,190,1100,650,0xffd5c7a9);
-        rect(c,0,650,1100,1000,0xff5a6260);
-        // Waiting room, ticket windows, lamps, benches.
-        rect(c,65,75,450,270,0xffc9b18a);
-        rect(c,80,90,435,118,0xff714f40);
-        text(c,"GREYWICK",258,109,12,0xffffe6b8,true);
-        rect(c,115,155,220,245,0xff59747a);
-        rect(c,270,155,375,245,0xff59747a);
-        rect(c,505,110,700,245,0xff876b50);
-        rect(c,530,130,675,165,0xffe7d6ac);
-        text(c,"TICKETS",602,153,8,0xff4e463c,true);
-        drawBench(c,240,420); drawBench(c,450,420); drawBench(c,760,420);
-        // Platform lane and rails.
-        rect(c,0,560,1100,650,0xffa49a82);
-        rect(c,0,700,1100,720,0xff3a4242);
-        rect(c,0,760,1100,780,0xff3a4242);
-        for(int x=0;x<1100;x+=65) rect(c,x,695,x+12,785,0xff7a6c58);
-        rect(c,0,530,1100,545,0xffffdf9b);
-        rect(c,790,245,940,285,0xff5a5046);
-        text(c,"PLATFORM 2",865,270,8,0xffffe8c8,true);
+        c.save();c.translate(-camX,-camY);
+        rect(c,0,0,1100,1000,0xffb9a98e);
+        // Upper wall and warm timber trim.
+        rect(c,0,0,1100,190,0xff79685a);
+        rect(c,0,175,1100,195,0xff4d423a);
+        rect(c,0,195,1100,555,0xffe0d1b3);
+        for(int x=20;x<1100;x+=110) {
+            rect(c,x,205,x+5,545,0xffc3ad89);
+            rect(c,x+5,205,x+9,545,0xffeadfc7);
+        }
+        // Tall windows looking out onto the station yard.
+        for(int x=55;x<=375;x+=160) {
+            rect(c,x,35,x+125,155,0xff4b4842);
+            rect(c,x+7,42,x+118,148,0xff8eaaa4);
+            rect(c,x+60,42,x+64,148,0xffe8ddc6);
+            rect(c,x+7,94,x+118,98,0xffe8ddc6);
+        }
+        rect(c,475,48,635,170,0xff51473f);
+        rect(c,483,56,627,162,0xffd6c39d);
+        text(c,"GREYWICK",555,88,11,0xff574638,true);
+        text(c,"EST. 1891",555,112,7,0xff665849,false);
+        // Clock, timetable and ticket counter.
+        c.drawCircle(760,105,34,palette(0xff4a4038));
+        c.drawCircle(760,105,28,palette(0xffe9dfc8));
+        rect(c,758,80,762,105,0xff54473b);rect(c,760,103,779,106,0xff54473b);
+        rect(c,850,45,1040,225,0xff5b4b40);
+        rect(c,860,55,1030,215,0xffe6d9bb);
+        text(c,"DEPARTURES",945,80,8,0xff51463b,true);
+        text(c,"WESTRIDGE  8:10",945,112,7,0xff51463b,false);
+        text(c,"NORTH LINE  8:45",945,140,7,0xff51463b,false);
+        text(c,"COAST LINE  9:20",945,168,7,0xff51463b,false);
+        rect(c,510,275,755,390,0xff75523f);
+        rect(c,525,288,740,330,0xffe4d3b2);
+        text(c,"TICKETS",632,311,9,0xff51453a,true);
+        rect(c,565,340,700,355,0xffa77e59);
+        drawPerson(c,635,260,0xffc48f6f,false);
+        // Waiting area, benches, plants and hanging lights.
+        drawBench(c,210,430);drawBench(c,410,430);drawBench(c,820,430);
+        rect(c,75,485,125,535,0xff6d5845);rect(c,83,465,117,505,0xff66805c);
+        rect(c,965,485,1015,535,0xff6d5845);rect(c,973,465,1007,505,0xff66805c);
+        for(int x=250;x<900;x+=260) {
+            rect(c,x,195,x+3,235,0xff51463c);
+            c.drawCircle(x+2,246,13,palette(0xffffd28a));
+        }
+        // Platform tiles and warning stripe.
+        rect(c,0,555,1100,670,0xffa99c83);
+        for(int x=0;x<1100;x+=55) rect(c,x,555,x+2,670,0xff958873);
+        rect(c,0,555,1100,562,0xffffdf9b);
+        rect(c,0,670,1100,1000,0xff626866);
+        for(int x=0;x<1100;x+=65) {
+            rect(c,x,700,x+12,785,0xff7b6e5c);
+            rect(c,x,695,x+12,700,0xffc6b28c);
+        }
+        rect(c,0,720,1100,728,0xff333b3b);
+        rect(c,0,790,1100,798,0xff333b3b);
+        rect(c,785,255,955,295,0xff57483e);
+        text(c,"PLATFORM 2",870,281,8,0xffffe8c8,true);
         if(trainArrived) drawTrain(c,850,650);
-        else text(c,"THE PLATFORM IS QUIET",550,510,9,0xff756b5a,false);
-        drawPerson(c,330,330,0xff8f817e,false);
-        speechBubble(c,350,292,"No timetable...");
+        else text(c,"THE PLATFORM IS QUIET",550,520,9,0xff756b5a,false);
+        drawPerson(c,330,365,0xff8f817e,false);
+        speechBubble(c,350,327,"No timetable...");
         drawWorldArrow(c,trainX(),trainY());
         drawPlayer(c,px,py);
         worldBorder(c,1100,1000);
@@ -451,6 +500,14 @@ public class GameView extends View {
         float camX=px-180, camY=py-390;
         c.save(); c.translate(-camX,-camY);
         rect(c,0,0,2700,2100,0xff789a70);
+        // Soft meadow patches and small flower clusters make the second world feel lived-in.
+        for(int x=40;x<2650;x+=190) for(int y=80;y<2050;y+=210) {
+            rect(c,x+18,y+28,x+72,y+43,0xff82a77a);
+            rect(c,x+96,y+112,x+132,y+122,0xff6e936b);
+            c.drawCircle(x+42,y+75,4,palette(0xffe5b7a1));
+            c.drawCircle(x+51,y+78,3,palette(0xfff1d17f));
+            c.drawCircle(x+61,y+73,3,palette(0xffd7b4d7));
+        }
         // A defined pale gravel path leads from the station to the pond.
         rect(c,120,840,1900,1050,0xffc8b991);
         rect(c,170,865,1900,1020,0xffe0d0aa);
@@ -463,10 +520,18 @@ public class GameView extends View {
         rect(c,2140,1400,2240,1840,0xffc8b991);
         rect(c,2160,1420,2220,1810,0xffe0d0aa);
         rect(c,2160,1780,2440,1860,0xffe0d0aa);
-        // Pond bank, water and highlights.
-        rect(c,1700,420,2530,1320,0xffb5b18b);
+        // Pond bank, layered shoreline, water and soft reflections.
+        rect(c,1680,400,2550,1340,0xffb5b18b);
+        rect(c,1700,420,2530,1320,0xffd1c39b);
         rect(c,1770,480,2470,1260,0xff3d8792);
         rect(c,1810,520,2400,1210,0xff4e9e9d);
+        rect(c,1840,545,2365,555,0xff70b2aa);
+        rect(c,1815,1180,2400,1190,0xff70b2aa);
+        // A little wooden footbridge on the southern shore.
+        rect(c,1950,1285,2180,1325,0xff75563f);
+        rect(c,1955,1277,2175,1285,0xffc19b6b);
+        rect(c,1955,1325,2175,1333,0xffc19b6b);
+        for(int x=1965;x<2170;x+=28) rect(c,x,1288,x+4,1322,0xffd1ad7d);
         for(int y=570;y<1190;y+=105) {
             rect(c,1850,y,1940,y+5,0xff8ac2b6);
             rect(c,2100,y+35,2250,y+40,0xff8ac2b6);
@@ -483,20 +548,28 @@ public class GameView extends View {
         for(float[] t:pondTrees) if(!nearBuilding(t[0],t[1],pondBuildings) && !pondPath(t[0],t[1])) drawTree(c,t[0],t[1]);
         for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
         drawCafeExterior(c);
-        // Arrival station interior: the white arrow leads through the east-side exit.
-        rect(c,80,720,380,1020,0xff806c58);
-        rect(c,105,745,355,995,0xffcbb994);
-        rect(c,105,745,355,770,0xff9a7656);
-        rect(c,105,970,355,995,0xff9a7656);
-        rect(c,105,745,130,995,0xff9a7656);
-        rect(c,330,745,355,830,0xff9a7656);
-        rect(c,330,920,355,995,0xff9a7656);
-        rect(c,355,830,380,920,0xff5d4939);
-        rect(c,362,842,380,908,0xffd9c18c);
-        text(c,"WESTRIDGE STATION",230,765,8,0xffffe6c2,true);
-        rect(c,165,825,280,840,0xff80654c);
-        rect(c,180,840,188,885,0xff80654c);
-        rect(c,258,840,266,885,0xff80654c);
+        // Westridge station: a compact tiled waiting room with a clear east-side exit.
+        rect(c,72,712,388,1028,0xff6b5948);
+        rect(c,88,728,372,1012,0xffd8c8a8);
+        rect(c,88,728,372,752,0xff76533f);
+        rect(c,88,988,372,1012,0xff76533f);
+        rect(c,88,728,112,1012,0xff76533f);
+        rect(c,348,728,372,830,0xff76533f);
+        rect(c,348,920,372,1012,0xff76533f);
+        rect(c,372,830,390,920,0xff5d4939);
+        rect(c,377,842,390,908,0xffe2c98f);
+        text(c,"WESTRIDGE STATION",230,748,8,0xffffe6c2,true);
+        for(int x=125;x<345;x+=44) for(int y=780;y<980;y+=42)
+            rect(c,x,y,x+2,y+2,0xffbcae91);
+        rect(c,130,790,205,835,0xff5a5045);
+        rect(c,136,796,199,829,0xff9db7ad);
+        rect(c,250,785,335,850,0xff76533f);
+        rect(c,258,793,327,818,0xffe7d9bb);
+        text(c,"TICKETS",292,810,6,0xff51463b,true);
+        drawBench(c,220,930);
+        rect(c,145,865,315,875,0xff82634a);
+        rect(c,155,875,163,910,0xff82634a);
+        rect(c,297,875,305,910,0xff82634a);
         if(!ciroRevealed) {
             drawCiro(c,ciroX,ciroY);
             if(distance(px,py,ciroX,ciroY)<210) {
