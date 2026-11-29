@@ -4,472 +4,856 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 import android.os.Handler;
 import java.util.ArrayList;
-import java.util.Random;
+import java.util.Locale;
 
 public class GameView extends View {
     private final Paint p = new Paint();
     private final Handler handler = new Handler();
-    private final Random random = new Random();
-    private final ArrayList<Npc> npcs = new ArrayList<>();
+    private final ArrayList<Npc> crowd = new ArrayList<>();
     private final ArrayList<Car> cars = new ArrayList<>();
 
-    private float worldW = 4400, worldH = 3400;
-    private float px = 1900, py = 1500, scale = 1, moveX, moveY;
-    private int screen = 0; // loading, menu, game, settings, more
-    private int area = 0;  // 0 town, 1 station platform, 2 far-side town
+    private int screen = 0; // 0 loading, 1 menu, 2 game, 3 settings, 4 more, 5 story intro
+    private int location = 0; // 0 Greywick, 1 station, 2 Mirrorwater, 3 cafe
+    private int introPage = 0;
+    private float scale = 1f, px = 420, py = 1320, moveX, moveY;
+    private float worldW = 3500, worldH = 2900;
     private boolean running = true, sound = true, joystickTouch = false;
-    private boolean showDialog = false, showNotice = false, endingShown = false;
-    private boolean[] clueFound = new boolean[6];
-    private int clueCount = 0, dialogPage = 0, dialogChoice = -1;
-    private String dialogName = "", dialogText = "", noticeText = "";
-    private long startedAt, areaStartedAt, nextCarAt, noticeUntil;
-    private Npc talkingTo;
+    private boolean mapOpen = false, showDialog = false, showNotice = false;
+    private boolean ciroRevealed = false, ciroMet = false, cafeAccepted = false;
+    private boolean trainArrived = false, cafeOrderChosen = false, endingShown = false;
+    private boolean noCafeBranch = false, ciroWalking = false, cafeInside = false;
+    private int interviews = 0, dialogIndex = 0, cafeStage = 0, playerDrink = -1;
+    private String[] activeLines = new String[0];
+    private String dialogName = "", noticeText = "";
+    private long startedAt, stationEnteredAt, nextCarAt, noticeUntil, lastNpcMove;
     private float fadeAlpha = 0;
     private int transitionTo = -1;
-    private boolean trainArrived = false;
+    private Npc talkingTo;
+    private float ciroX = 1960, ciroY = 940;
+    private int ciroPath = 0;
+    private final float[][] ciroRoute = {{2130,1110},{2250,1320},{2310,1510},{2370,1640}};
 
+    // Every building is placed inside a city block, never on a road.
     private final float[][] buildings = {
-        {520,430,850,700},{1030,350,1370,660},{1580,390,1900,680},
-        {2280,420,2610,720},{300,1050,650,1320},{920,1020,1240,1310},
-        {1500,1040,1820,1340},{2250,1080,2590,1380},{2900,900,3220,1190},
-        {430,1770,780,2050},{1120,1800,1450,2080},{1810,1760,2140,2050},
-        {2480,1760,2800,2050},{650,2350,980,2610},{1500,2350,1830,2620}
+        {90,85,330,350},{390,85,610,350},{820,85,1080,350},{1120,85,1320,350},
+        {1540,85,1800,350},{1840,85,2050,350},{2250,85,2540,350},{2580,85,2780,350},
+        {90,585,340,920},{400,585,610,920},{820,585,1110,920},{1540,585,1800,920},
+        {2250,585,2540,920},{2580,585,2780,920},
+        {90,1190,340,1510},{400,1190,610,1510},{820,1190,1110,1510},
+        {1540,1190,1810,1510},{2250,1190,2540,1510},
+        {90,1740,340,2070},{400,1740,610,2070},{1540,1740,1810,2070},
+        {2250,1740,2540,2070},{2580,1740,2780,2070}
     };
-    private final float[][] farBuildings = {
-        {420,420,760,700},{1050,350,1390,650},{1740,430,2070,730},
-        {2450,380,2790,680},{600,1150,940,1430},{1350,1120,1700,1430},
-        {2160,1160,2510,1450},{2850,1080,3200,1390}
+    private final float[][] pondBuildings = {
+        {350,160,650,430},{760,160,1050,430},{350,1450,650,1710},
+        {770,1450,1080,1710},{2300,1320,2520,1650}
+    };
+
+    // Deliberately authored tree positions: parks, gardens and the forest edge only.
+    private final float[][] townTrees = {
+        {1160,660},{1240,660},{1320,660},{1160,760},{1240,760},{1320,760},
+        {1160,860},{1240,860},{1320,860},
+        {1880,650},{1980,650},{2080,650},{1880,760},{1980,760},{2080,760},
+        {1880,870},{1980,870},{2080,870},
+        {1160,1810},{1240,1810},{1320,1810},{1160,1910},{1240,1910},{1320,1910},
+        {2860,650},{2960,650},{3060,650},{2860,760},{2960,760},{3060,760},
+        {2860,1880},{2960,1880},{3060,1880},{2860,1980},{2960,1980},{3060,1980}
+    };
+    private final float[][] pondTrees = {
+        {850,650},{950,590},{1060,640},{1160,570},{1260,640},{1360,570},
+        {1470,640},{1570,570},{1680,650},{1770,740},{1860,1440},{1740,1510},
+        {1600,1570},{1450,1500},{1320,1580},{1180,1500},{1050,1580},
+        {650,1050},{760,1160},{850,1260},{980,1180},{1120,1270},{1280,1180},
+        {1430,1280},{1560,1170},{1710,1270},{1850,1160},{1980,1320}
     };
 
     public GameView(Context context) {
         super(context);
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-        addTownNpcs();
-        handler.postDelayed(() -> { if (screen == 0) screen = 1; invalidate(); }, 1450);
+        buildCrowd();
+        handler.postDelayed(() -> { if (screen == 0) screen = 1; invalidate(); }, 1200);
     }
 
-    private void addTownNpcs() {
-        addNpc("MARA",1500,1460,0xffd5a35b,24,"watchful",0);
-        addNpc("ELI",1790,1320,0xff75a9c8,28,"restless",0);
-        addNpc("JUNE",1150,1510,0xffa4bd83,19,"kind",0);
-        addNpc("NOAH",2080,1510,0xffc47d7d,21,"distracted",0);
-        addNpc("STATION KEEPER",3900,1530,0xffb7a3c8,12,"quiet",0);
-        addNpc("IRIS",760,850,0xffd49bba,17,"curious",0);
-        addNpc("BEN",1390,850,0xffc5b27a,23,"sleepy",0);
-        addNpc("MILO",2200,880,0xff9dbaa9,20,"cheerful",0);
-        addNpc("RUTH",2760,1450,0xffc28f65,14,"nervous",0);
-        addNpc("THEO",850,2180,0xff8da4cb,26,"quiet",0);
-        addNpc("AVA",1680,2180,0xffc78b8b,18,"thoughtful",0);
-        addNpc("LEON",2530,2260,0xffc7b5a0,24,"impatient",0);
-        addNpc("GAS ATTENDANT",3490,1550,0xffd6c28a,10,"tired",0);
+    private void buildCrowd() {
+        crowd.clear();
+        // Residents are on sidewalks, plaza paths and the promenade, not in traffic lanes.
+        addCrowd(260,390,0xffd58b64,"The vampire story is nonsense. Greywick loves inventing monsters.");
+        addCrowd(500,390,0xff7398b4,"My aunt swears she saw something pale near the old station.");
+        addCrowd(900,390,0xffb7a16d,"A vampire? Please. People see one strange light and make up a legend.");
+        addCrowd(1240,390,0xffa77d9d,"I heard it was something that didn't look human.");
+        addCrowd(1710,390,0xff759b77,"The light came from beyond the tracks, near a pond.");
+        addCrowd(1980,390,0xffc28a70,"If you ask me, it was a car headlight. Nothing more.");
+        addCrowd(2430,390,0xff8a91bb,"Someone said the station has a train to Westridge.");
+        addCrowd(2700,390,0xffc4a56e,"Westridge? That's not even on the current railway map.");
+        addCrowd(260,970,0xff8aab8a,"My brother heard a bell after midnight. There was no bell.");
+        addCrowd(500,970,0xffb58b79,"The old stories say vampires avoid mirrors. That's silly.");
+        addCrowd(900,970,0xff779db0,"I saw a white flash reflected in the water. Just once.");
+        addCrowd(1260,970,0xffc3a16f,"Don't waste your day chasing rumours.");
+        addCrowd(1710,970,0xffa88bb4,"The station keeper knows more than he says.");
+        addCrowd(1990,970,0xff7c9b8c,"There is a path on the other side. Follow the tracks.");
+        addCrowd(2430,970,0xffbf826f,"A person? A creature? Nobody can agree what they saw.");
+        addCrowd(2700,970,0xff8e9fbd,"They say the light was so bright the whole pond turned white.");
+        addCrowd(260,1515,0xffc69c6c,"I don't believe in vampires, but I do believe in locked doors.");
+        addCrowd(500,1515,0xff819eaa,"The train schedule changes every time I look at it.");
+        addCrowd(900,1515,0xffb27f7b,"My cousin went to Westridge and came back with no memory.");
+        addCrowd(1260,1515,0xff8d9f72,"Ask the people by the flower square. They gossip all day.");
+        addCrowd(1900,1515,0xffc3a77c,"I heard a name, Mirrorwater. A pond beyond the station.");
+        addCrowd(2430,1515,0xff8b8fb0,"Some say a vampire lives there. Others say it was a lantern.");
+        addCrowd(2700,1515,0xffb28a9a,"If you find out what happened, tell me. I hate not knowing.");
+        addCrowd(260,2110,0xff829d8b,"The beach is quiet today. Too quiet.");
+        addCrowd(500,2110,0xffb98d6f,"A strange light? Maybe the lighthouse. Maybe not.");
+        addCrowd(900,2110,0xff8a9ebc,"The station is older than the town records.");
+        addCrowd(1260,2110,0xffc1a06b,"I heard someone call it the White Stranger.");
+        addCrowd(1900,2110,0xff9a8bb0,"There is a café in Westridge. Warm place, apparently.");
+        addCrowd(2430,2110,0xff8da28a,"You should go see for yourself instead of listening to us.");
+        addCrowd(2700,2110,0xffc58a72,"I don't know anything. I just like standing here.");
     }
 
-    private void addFarNpcs() {
-        npcs.clear();
-        addNpc("LENA",650,900,0xffd5a35b,18,"guarded",2);
-        addNpc("OSCAR",1150,900,0xff75a9c8,22,"curious",2);
-        addNpc("MRS. VALE",1850,900,0xffa4bd83,14,"formal",2);
-        addNpc("FINN",2500,900,0xffc47d7d,25,"restless",2);
-        addNpc("NICO",900,1750,0xffb7a3c8,20,"quiet",2);
-        addNpc("THE GIRL IN BLUE",2250,1900,0xff8da4cb,12,"mysterious",2);
-        addNpc("POSTMAN",2950,2050,0xffc7b5a0,19,"distracted",2);
+    private void addCrowd(float x,float y,int color,String line) {
+        crowd.add(new Npc(x,y,color,line));
     }
 
-    private void addNpc(String name,float x,float y,int color,float speed,String type,int homeArea) {
-        npcs.add(new Npc(name,x,y,color,speed,type,homeArea));
-    }
-
-    public void pauseGame() { running=false; }
-    public void resumeGame() { running=true; invalidate(); }
+    public void pauseGame() { running = false; }
+    public void resumeGame() { running = true; invalidate(); }
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        float sx=getWidth()/360f, sy=getHeight()/800f;
-        scale=Math.min(sx,sy);
+        float sx = getWidth() / 360f, sy = getHeight() / 800f;
+        scale = Math.min(sx, sy);
         canvas.save();
-        canvas.scale(scale,scale);
-        canvas.drawColor(0xff171b1c);
-        if(screen==0) drawLoading(canvas);
-        else if(screen==1) drawMenu(canvas);
-        else if(screen==3) drawSettings(canvas);
-        else if(screen==4) drawMore(canvas);
+        canvas.scale(scale, scale);
+        canvas.drawColor(0xff172027);
+        if (screen == 0) drawLoading(canvas);
+        else if (screen == 1) drawMenu(canvas);
+        else if (screen == 3) drawSettings(canvas);
+        else if (screen == 4) drawMore(canvas);
+        else if (screen == 5) drawIntro(canvas);
         else drawGame(canvas);
-        if(fadeAlpha>0) rect(canvas,0,0,360,800,((int)fadeAlpha<<24));
+        if (fadeAlpha > 0) rect(canvas,0,0,360,800,((int)fadeAlpha << 24) | 0xff000000);
         canvas.restore();
-        if(screen==2 && running) {
+        if (screen == 2 && running) {
             updateWorld();
             postInvalidateDelayed(16);
         }
     }
 
     private void drawLoading(Canvas c) {
-        text(c,"THE QUIET PLACE",180,340,22,Color.WHITE,true);
-        text(c,"A TOWN BEYOND THE TRACKS",180,375,9,0xffaab2b0,false);
-        rect(c,55,425,305,431,0xff41494a);
-        rect(c,55,425,55+(float)((System.currentTimeMillis()%1100)/1100.0*250),431,0xffd6d6d0);
-        text(c,"LOADING GREYWICK...",180,455,9,0xffaab2b0,false);
+        text(c,"ALEX & CIRO",180,340,25,0xfff0eee7,true);
+        text(c,"THE WHITE LIGHT",180,375,10,0xffc9b6d5,false);
+        rect(c,55,425,305,431,0xff39494a);
+        rect(c,55,425,55+(float)((System.currentTimeMillis()%1100)/1100.0*250),431,0xffe6c66e);
+        text(c,"LOADING GREYWICK...",180,455,9,0xffb8c8c0,false);
     }
 
     private void drawMenu(Canvas c) {
-        text(c,"THE QUIET",180,220,30,Color.WHITE,true);
-        text(c,"PLACE",180,255,30,Color.WHITE,true);
-        text(c,"A TOWN THAT DOESN'T REMEMBER YOU",180,296,8,0xffaab2b0,false);
+        rect(c,0,0,360,800,0xff243c3b);
+        rect(c,0,480,360,800,0xff31535a);
+        rect(c,0,520,360,800,0xff386c78);
+        // distant town silhouette
+        for(int x=0;x<360;x+=48) {
+            rect(c,x,385-(x%4)*8,x+36,520,0xff586b5c);
+            rect(c,x+8,410-(x%4)*8,x+16,430-(x%4)*8,0xffe8c77d);
+        }
+        text(c,"ALEX & CIRO",180,205,29,0xfffff1dc,true);
+        text(c,"THE WHITE LIGHT",180,239,10,0xffe6d3ac,false);
+        text(c,"A MYSTERY IN GREYWICK",180,272,8,0xffd3dfd1,false);
         button(c,"PLAY",92,390,268,450,true);
         button(c,"SETTINGS",92,470,268,522,false);
         button(c,"MORE",92,542,268,594,false);
-        text(c,"A 10-MINUTE MYSTERY JOURNEY",180,690,9,0xff788181,false);
-        text(c,"EXPLORE  /  TALK  /  FOLLOW THE CLUES",180,713,7,0xff788181,false);
+        text(c,"A STORY ABOUT RUMOURS, STRANGERS AND A VERY STRANGE LIGHT",180,690,6,0xffe0e1ce,false);
     }
 
     private void drawSettings(Canvas c) {
         title(c,"SETTINGS");
         text(c,"SOUND",95,330,13,Color.WHITE,true);
-        button(c,sound?"ON":"OFF",220,300,300,345,false);
-        text(c,"Ambient audio is not enabled yet.",180,390,9,0xffaab2b0,false);
+        button(c,sound ? "ON" : "OFF",220,300,300,345,false);
+        text(c,"Sound effects are not included yet.",180,390,8,0xffd4ded7,false);
         button(c,"BACK",92,650,268,705,false);
     }
 
     private void drawMore(Canvas c) {
-        title(c,"MORE");
-        text(c,"GREYWICK AND THE OTHER SIDE",180,300,11,Color.WHITE,true);
-        wrap(c,"A seaside town, a long road through the trees, a lonely fuel stop, and a station where no train should ever arrive.",38,345,284,14,0xffc4ccca);
-        wrap(c,"Meet the residents, ask them questions, find the clues, and see what waits beyond the tracks. There is no combat or leveling.",38,445,284,14,0xffc4ccca);
+        title(c,"ABOUT THIS STORY");
+        wrap(c,"Greywick is full of rumours about a strange, not-quite-human figure. Some people whisper the word vampire. Others laugh at the idea.",38,285,284,15,0xffe7e6d9);
+        wrap(c,"Ask the residents what they know, find the old station, and follow the story beyond the tracks. Alex is your character. Ciro is waiting somewhere near Mirrorwater.",38,395,284,15,0xffe7e6d9);
         button(c,"BACK",92,650,268,705,false);
     }
 
-    private void title(Canvas c,String s) {
-        text(c,s,180,185,22,Color.WHITE,true);
-        rect(c,70,205,290,207,0xff626c6c);
+    private void drawIntro(Canvas c) {
+        rect(c,0,0,360,800,0xff10191d);
+        rect(c,0,0,360,270,0xff20383a);
+        rect(c,0,270,360,800,0xff172329);
+        text(c,"GREYWICK, 7:42 PM",180,75,9,0xffd9c99c,true);
+        text(c,"THE RUMOUR",180,132,22,0xfff1e8d8,true);
+        if(introPage==0) {
+            wrap(c,"For weeks, people in Greywick have been talking about something strange, something that appears after sunset and disappears before anyone can get close.",38,205,284,17,0xfff1eee4);
+            wrap(c,"Nobody agrees on what they saw. Some say it was a person. Others insist it was something that was never human at all.",38,335,284,17,0xffc6d6d0);
+        } else if(introPage==1) {
+            wrap(c,"“A vampire,” one resident whispers. “It has to be. Pale as moonlight, gone before the sun comes up.”",38,205,284,18,0xffe8d8bf);
+            wrap(c,"“Oh, come on,” another laughs. “There are no vampires. It was probably a reflection, or a broken streetlamp.”",38,335,284,18,0xffc6d6d0);
+            wrap(c,"But then someone mentions a white flash over a pond beyond the railway, bright enough to turn the whole shore silver.",38,470,284,17,0xffe8d8bf);
+        } else {
+            wrap(c,"The rumour has a direction now, and a name: Mirrorwater, somewhere beyond the old station, on the line to Westridge.",38,205,284,18,0xfff1eee4);
+            wrap(c,"You are Alex, and you have decided to find out what really happened. The residents might know more than they admit.",38,350,284,18,0xffc6d6d0);
+            text(c,"YOUR STORY BEGINS IN GREYWICK.",180,555,9,0xffe6c66e,true);
+        }
+        button(c,introPage<2 ? "CONTINUE  >" : "ENTER GREYWICK",68,680,292,738,true);
+        text(c,"TAP TO READ THE NEXT PART",180,765,7,0xff8fa39e,false);
+    }
+
+    private void startStory() {
+        screen = 5;
+        introPage = 0;
+        mapOpen = false;
+        showDialog = false;
+        invalidate();
+    }
+
+    private void beginGame() {
+        screen = 2;
+        location = 0;
+        worldW = 3500; worldH = 2900;
+        px = 420; py = 1320;
+        interviews = 0;
+        startedAt = System.currentTimeMillis();
+        nextCarAt = startedAt + 4200;
+        trainArrived = false;
+        ciroRevealed = false;
+        ciroMet = false;
+        cafeAccepted = false;
+        ciroWalking = false;
+        endingShown = false;
+        mapOpen = false;
+        buildCrowd();
     }
 
     private void drawGame(Canvas c) {
-        float camX=px-180, camY=py-390;
-        c.save();
-        c.translate(-camX,-camY);
-        if(area==0) drawTown(c);
-        else if(area==1) drawStation(c);
-        else drawFarTown(c);
-        for(Car car:cars) if(area==0) drawCar(c,car);
-        for(Npc n:npcs) drawNpc(c,n);
-        drawPlayer(c);
-        c.restore();
+        if (location == 0) drawTownScene(c);
+        else if (location == 1) drawStationScene(c);
+        else if (location == 2) drawPondScene(c);
+        else drawCafeScene(c);
 
-        rect(c,10,12,350,57,0xdd101516);
-        textLeft(c,area==0?"GREYWICK  /  COAST ROAD":area==1?"GREYWICK STATION  /  PLATFORM":"NORTH CROSSING  /  ?",
-                20,32,9,Color.WHITE,true);
-        String clueLabel=area==2?"CLUES: "+clueCount+"/6":"CLUES: "+clueCount+"/3";
-        textLeft(c,clueLabel,20,48,8,0xffc4ccca,false);
-        long elapsed=Math.max(0,System.currentTimeMillis()-startedAt);
-        textRight(c,formatTime(elapsed),340,48,8,0xffc4ccca,false);
-        drawJoystick(c);
-        button(c,actionLabel(),242,663,350,724,false);
-        text(c,"EXPLORE THE STREETS",180,645,7,0xffaab2b0,false);
-        if(showDialog) drawDialog(c);
-        if(showNotice && System.currentTimeMillis()<noticeUntil) {
-            rect(c,25,90,335,132,0xee101516);
-            text(c,noticeText,180,116,8,Color.WHITE,true);
+        if (location != 3) drawWorldHud(c);
+        if (mapOpen) drawFullMap(c);
+        if (showDialog) drawDialog(c);
+        if (showNotice && System.currentTimeMillis() < noticeUntil && !mapOpen) {
+            rect(c,25,104,335,146,0xee101719);
+            wrap(c,noticeText,38,122,284,12,0xfff6f0df);
         }
-        if(area==1 && !trainArrived) {
-            text(c,"THE PLATFORM CLOCK IS STILL MOVING.",180,90,7,0xffd7d8ce,false);
-        }
-        if(endingShown) {
-            rect(c,20,245,340,535,0xf20a0c0d);
-            text(c,"THE OTHER SIDE",180,290,17,Color.WHITE,true);
-            wrap(c,"You made it here, but the people already know your name. The last clue is not about the town. It is about you.",45,335,270,16,Color.WHITE);
-            text(c,"THE JOURNEY CONTINUES...",180,480,8,0xffaab2b0,false);
+        if (endingShown) {
+            rect(c,20,245,340,550,0xf20b1215);
+            text(c,"A NEW FRIEND",180,290,18,0xffffe8c7,true);
+            wrap(c,"The rumours brought Alex to Mirrorwater, but the person waiting there turned out to be much more interesting than the story itself. And this is only the beginning.",43,340,274,17,Color.WHITE);
+            text(c,"TO BE CONTINUED...",180,495,9,0xffe6c66e,true);
         }
     }
 
-    private void drawTown(Canvas c) {
-        rect(c,0,0,worldW,worldH,0xff777e7a);
-        // Coastal water and sand along the south edge.
-        rect(c,0,2780,worldW,worldH,0xff386d80);
-        rect(c,0,2600,worldW,2780,0xffc7b58b);
-        for(int x=0;x<worldW;x+=110) {
-            rect(c,x,2680,x+55,2684,0xffd9c99d);
-            rect(c,x+35,2735,x+90,2738,0xffe0cba0);
+    private void drawTownScene(Canvas c) {
+        float camX = px - 180, camY = py - 390;
+        c.save(); c.translate(-camX,-camY);
+        drawTownMap(c);
+        for (Car car : cars) drawCar(c,car);
+        for (Npc n : crowd) drawTownNpc(c,n);
+        drawAlex(c,px,py);
+        drawWorldArrow(c,stationDoorX(),stationDoorY());
+        c.restore();
+    }
+
+    private void drawTownMap(Canvas c) {
+        rect(c,0,0,worldW,worldH,0xff71966d);
+        // Grass texture patches and gardens.
+        for(int x=0;x<worldW;x+=160) for(int y=0;y<2400;y+=150) {
+            rect(c,x+18,y+22,x+24,y+28,0xff7fa477);
+            rect(c,x+92,y+82,x+99,y+89,0xff638b65);
         }
-        // Streets form a connected town grid.
-        rect(c,0,1430,worldW,1610,0xff4c5554);
-        rect(c,0,820,worldW,950,0xff555d5b);
-        rect(c,0,2110,worldW,2240,0xff555d5b);
-        rect(c,850,0,1010,2600,0xff4c5554);
-        rect(c,1450,0,1610,2600,0xff4c5554);
-        rect(c,2200,0,2360,2600,0xff4c5554);
-        rect(c,2860,0,3020,2600,0xff4c5554);
-        // Road markings.
-        for(int x=20;x<worldW;x+=100) {
-            rect(c,x,1517,x+48,1521,0xffc4b987);
-            rect(c,x,887,x+48,891,0xffc4b987);
-            rect(c,x,2172,x+48,2176,0xffc4b987);
+        // Sidewalk beds under the roads, then the actual road grid.
+        rect(c,0,420,worldW,590,0xffc5bca3);
+        rect(c,0,990,worldW,1130,0xffc5bca3);
+        rect(c,0,1560,worldW,1680,0xffc5bca3);
+        rect(c,0,2130,worldW,2250,0xffc5bca3);
+        rect(c,630,0,770,2450,0xffc5bca3);
+        rect(c,1350,0,1490,2450,0xffc5bca3);
+        rect(c,2070,0,2210,2450,0xffc5bca3);
+        rect(c,2800,0,2940,2450,0xffc5bca3);
+        rect(c,0,450,worldW,560,0xff515b5c);
+        rect(c,0,1020,worldW,1100,0xff515b5c);
+        rect(c,0,1590,worldW,1670,0xff515b5c);
+        rect(c,0,2160,worldW,2240,0xff515b5c);
+        rect(c,660,0,740,2450,0xff515b5c);
+        rect(c,1380,0,1460,2450,0xff515b5c);
+        rect(c,2100,0,2180,2450,0xff515b5c);
+        rect(c,2830,0,2910,2450,0xff515b5c);
+        // Crosswalks and dashed centre lines.
+        for(int x=30;x<worldW;x+=140) {
+            rect(c,x,503,x+54,508,0xffe8d8a4);
+            rect(c,x,1060,x+54,1065,0xffe8d8a4);
+            rect(c,x,1630,x+54,1635,0xffe8d8a4);
+            rect(c,x,2200,x+54,2205,0xffe8d8a4);
         }
-        for(int y=20;y<2600;y+=100) {
-            rect(c,927,y,931,y+48,0xffc4b987);
-            rect(c,1527,y,1531,y+48,0xffc4b987);
-            rect(c,2277,y,2281,y+48,0xffc4b987);
-            rect(c,2937,y,2941,y+48,0xffc4b987);
+        for(int y=30;y<2450;y+=130) {
+            rect(c,697,y,702,y+52,0xffe8d8a4);
+            rect(c,1417,y,1422,y+52,0xffe8d8a4);
+            rect(c,2137,y,2142,y+52,0xffe8d8a4);
+            rect(c,2867,y,2872,y+52,0xffe8d8a4);
         }
-        // River and bridge on the eastern edge.
-        rect(c,3270,0,3440,2600,0xff397488);
-        rect(c,3235,1160,3480,1370,0xff9b9b8b);
-        for(int x=3240;x<3480;x+=38) rect(c,x,1170,x+9,1360,0xff6d7069);
-        // Plaza and park.
-        rect(c,1640,1010,2140,1370,0xff788b69);
-        rect(c,1670,1040,2110,1340,0xff829474);
-        // Buildings are drawn before trees, and tree positions avoid every footprint.
-        for(float[] b:buildings) building(c,b[0],b[1],b[2],b[3]);
-        drawParkTrees(c);
-        // Beach promenade and piers.
-        rect(c,400,2520,4000,2550,0xff8a8775);
-        rect(c,650,2550,690,2720,0xff8b7659);
-        rect(c,3400,2550,3440,2700,0xff8b7659);
-        // Forest belt between town and the fuel stop.
-        for(int x=3150;x<3800;x+=75) for(int y=250;y<2480;y+=100) {
-            if(y>1100&&y<1800) continue;
-            if(!nearBuilding(x,y,buildings) && !nearRoad(x,y)) tree(c,x,y);
+        // Central flower square and pocket parks.
+        rect(c,1120,620,1340,940,0xff9bb47a);
+        rect(c,1140,640,1320,920,0xffb6c88d);
+        rect(c,1155,760,1305,780,0xffd7c18e);
+        rect(c,1220,690,1240,870,0xffd7c18e);
+        rect(c,1840,600,2110,940,0xff8daa70);
+        rect(c,1860,620,2090,920,0xff9bb77d);
+        // Building footprints are in the blocks, away from carriageways.
+        for(float[] b:buildings) drawHouse(c,b[0],b[1],b[2],b[3]);
+        // Trees only inside the planned park/garden clearings.
+        for(float[] t:townTrees) if(!nearBuilding(t[0],t[1],buildings) && !onRoad(t[0],t[1])) drawTree(c,t[0],t[1]);
+        drawStreetFurniture(c);
+        // Promenade, beach and sea.
+        rect(c,0,2380,3500,2520,0xffd1c09a);
+        rect(c,0,2520,3500,2900,0xff3d8793);
+        for(int x=0;x<3500;x+=130) {
+            rect(c,x,2580,x+62,2584,0xff78b5b4);
+            rect(c,x+45,2710,x+102,2714,0xff78b5b4);
         }
-        // Fuel station at the edge of town.
-        rect(c,3500,1420,3790,1690,0xffb7b1a0);
-        rect(c,3530,1450,3760,1660,0xff777f7b);
-        rect(c,3570,1480,3650,1550,0xffc6c2a9);
-        rect(c,3690,1480,3745,1550,0xffc6c2a9);
-        rect(c,3600,1580,3680,1640,0xffd5c49a);
-        text(c,"FUEL",3640,1410,12,0xfff1e8c9,true);
-        // Station beyond the trees, with a visible entrance.
+        rect(c,180,2360,3260,2390,0xffb5a58b);
+        // A road continues east through a controlled forest corridor to the station.
+        rect(c,2880,1260,3160,1440,0xffc5bca3);
+        rect(c,2910,1290,3160,1410,0xff515b5c);
+        for(int y=1300;y<1400;y+=45) rect(c,2980,y,3020,y+5,0xffe8d8a4);
+        for(int x=3000;x<3130;x+=48) {
+            if(x<3060) continue;
+            drawTree(c,x,900);
+            drawTree(c,x,1830);
+        }
         drawStationExterior(c);
         worldBorder(c,worldW,worldH);
+        c.restore();
     }
 
-    private void drawParkTrees(Canvas c) {
-        for(int x=1680;x<2110;x+=95) for(int y=1060;y<1330;y+=95) tree(c,x,y);
-        for(int x=250;x<3150;x+=180) {
-            if(!nearRoad(x,740) && !nearBuilding(x,740,buildings)) tree(c,x,740);
-            if(!nearRoad(x,2320) && !nearBuilding(x,2320,buildings)) tree(c,x,2320);
+    private void drawHouse(Canvas c,float l,float t,float r,float b) {
+        int[] walls={0xffd7b68a,0xffc5c6a0,0xffd8a58d,0xffb9c9b5,0xffd7c7a2};
+        int shade=walls[((int)(l+t)/10)%walls.length];
+        rect(c,l-7,t-7,r+7,b+7,0xff6a6252);
+        rect(c,l,t,r,b,shade);
+        rect(c,l+8,t+8,r-8,t+27,0xffefe0bd);
+        rect(c,l+12,t+31,r-12,b-12,shade);
+        for(float x=l+35;x<r-18;x+=70) {
+            rect(c,x,t+68,x+25,t+104,0xff5d7d82);
+            rect(c,x+3,t+72,x+22,t+100,0xff9fc2bd);
+            rect(c,x,t+150,x+25,t+184,0xff5d7d82);
+        }
+        rect(c,(l+r)/2-18,b-62,(l+r)/2+18,b-12,0xff745344);
+        rect(c,(l+r)/2-10,b-48,(l+r)/2+10,b-13,0xffb88b68);
+        rect(c,l-10,t-10,r+10,t+18,0xff874e48);
+        rect(c,l+15,t-25,r-15,t-10,0xffa76553);
+        rect(c,l+22,t-28,r-22,t-20,0xffd5a77d);
+    }
+
+    private void drawStreetFurniture(Canvas c) {
+        for(int x=220;x<2850;x+=360) {
+            rect(c,x,600,x+7,650,0xff4a4b43);
+            rect(c,x-10,595,x+17,603,0xffffdf91);
+            rect(c,x,1740,x+7,1790,0xff4a4b43);
+            rect(c,x-10,1735,x+17,1743,0xffffdf91);
+        }
+        // Benches on the square and beach promenade.
+        drawBench(c,1180,835); drawBench(c,2010,850); drawBench(c,780,2420);
+        // Flower beds are decorative and never cover a road or building.
+        for(int x=160;x<600;x+=85) {
+            c.drawCircle(x,385,5,palette(0xffe8a4a0));
+            c.drawCircle(x+13,388,4,palette(0xffffd477));
+            c.drawCircle(x+26,384,4,palette(0xffd7a9df));
         }
     }
 
     private void drawStationExterior(Canvas c) {
-        building(c,3830,1260,4250,1770);
-        rect(c,3970,1718,4110,1770,0xff303c3d);
-        rect(c,3990,1730,4090,1768,0xffc4b98e);
-        text(c,"GREYWICK STATION",4040,1235,12,0xffe4e0d4,true);
-        rect(c,3860,1800,4270,1830,0xff555e5d);
-        for(int x=3880;x<4260;x+=45) rect(c,x,1810,x+24,1814,0xffd0c28e);
+        drawHouse(c,3160,1110,3420,1640);
+        rect(c,3180,1130,3400,1180,0xff6e5044);
+        text(c,"GREYWICK STATION",3290,1163,8,0xffffedc9,true);
+        rect(c,3240,1590,3330,1648,0xff3c3430);
+        rect(c,3252,1600,3318,1648,0xffb9a17c);
+        rect(c,3260,1610,3310,1640,0xff5e7d82);
+        rect(c,3090,1660,3420,1695,0xffb7a58a);
+        text(c,"PLATFORM / STATION",3250,1090,7,0xfff7e8c8,true);
     }
 
-    private void drawStation(Canvas c) {
-        rect(c,0,0,1200,1000,0xff4a5050);
-        rect(c,0,0,1200,300,0xff333d40);
-        rect(c,0,300,1200,720,0xff626b69);
-        rect(c,0,720,1200,1000,0xff30383a);
-        // Platform edge and rails.
-        rect(c,0,610,1200,630,0xffd3c59a);
-        rect(c,0,760,1200,772,0xff242a2b);
-        rect(c,0,810,1200,822,0xff242a2b);
-        for(int x=20;x<1200;x+=70) rect(c,x,755,x+12,825,0xff8b8170);
-        // Station building, lamps, benches and signs.
-        rect(c,70,90,470,300,0xff747c78);
-        rect(c,95,115,445,145,0xffaeb2a7);
-        text(c,"PLATFORM 2",270,135,13,0xff283131,true);
-        rect(c,120,190,205,280,0xff414c4c);
-        rect(c,300,190,385,280,0xff414c4c);
-        rect(c,560,400,760,440,0xff776c59);
-        rect(c,590,365,610,405,0xff776c59);
-        rect(c,710,365,730,405,0xff776c59);
-        rect(c,950,230,975,400,0xffd0c08e);
-        rect(c,945,220,980,235,0xffe0d6b7);
-        text(c,"NO DEPARTURES",600,95,11,0xffd4d7cd,true);
-        if(trainArrived) drawTrain(c);
-        else text(c,"THE TRACKS ARE EMPTY",600,540,10,0xffc4ccc6,false);
-        worldBorder(c,1200,1000);
-    }
-
-    private void drawTrain(Canvas c) {
-        rect(c,660,500,1120,690,0xff283c46);
-        rect(c,690,520,1090,585,0xff6c8587);
-        for(int x=710;x<1080;x+=75) {
-            rect(c,x,530,x+48,575,0xffb7c5bd);
-            rect(c,x+17,530,x+20,575,0xff45575b);
+    private void drawTownNpc(Canvas c,Npc n) {
+        drawPerson(c,n.x,n.y,n.color,false);
+        if(distance(px,py,n.x,n.y)<190) {
+            rect(c,n.x-21,n.y-39,n.x+21,n.y-25,0xe9121a1b);
+            text(c,"???",n.x,n.y-29,7,0xffffffff,true);
         }
-        rect(c,1090,545,1120,680,0xffc4b58b);
-        rect(c,680,690,1125,705,0xff202526);
-        for(int x=710;x<1100;x+=80) c.drawCircle(x,705,12,p);
-        text(c,"BOARD",890,490,10,Color.WHITE,true);
+        if(n.talkingBubble && distance(px,py,n.x,n.y)<150) {
+            speechBubble(c,n.x+15,n.y-54,"...");
+        }
     }
 
-    private void drawFarTown(Canvas c) {
-        rect(c,0,0,3600,3000,0xff747c75);
-        rect(c,0,2450,3600,3000,0xff426d78);
-        rect(c,0,2290,3600,2450,0xffc4b48b);
-        rect(c,0,800,3600,930,0xff4c5554);
-        rect(c,0,1500,3600,1640,0xff4c5554);
-        rect(c,0,2100,3600,2220,0xff4c5554);
-        rect(c,900,0,1040,2300,0xff4c5554);
-        rect(c,1950,0,2090,2300,0xff4c5554);
-        rect(c,2700,0,2840,2300,0xff4c5554);
-        for(float[] b:farBuildings) building(c,b[0],b[1],b[2],b[3]);
-        for(int x=100;x<3400;x+=120) {
-            if(!nearRoad(x,300) && !nearBuilding(x,300,farBuildings)) tree(c,x,300);
-            if(!nearRoad(x,1850) && !nearBuilding(x,1850,farBuildings)) tree(c,x,1850);
-        }
-        // A small woodland path leads away from the second town.
-        for(int x=2950;x<3500;x+=70) for(int y=350;y<2200;y+=100) {
-            if(!nearRoad(x,y)) tree(c,x,y);
-        }
-        rect(c,3000,1450,3260,1710,0xff8d826c);
-        text(c,"OLD POST OFFICE",3130,1430,9,0xffe5ddc8,true);
-        worldBorder(c,3600,3000);
+    private void drawStationScene(Canvas c) {
+        float camX=px-180, camY=py-390;
+        c.save(); c.translate(-camX,-camY);
+        rect(c,0,0,1100,1000,0xffb6a58a);
+        rect(c,0,0,1100,190,0xff8b7661);
+        rect(c,0,190,1100,650,0xffd5c7a9);
+        rect(c,0,650,1100,1000,0xff5a6260);
+        // Waiting room, ticket windows, lamps, benches.
+        rect(c,65,75,450,270,0xffc9b18a);
+        rect(c,80,90,435,118,0xff714f40);
+        text(c,"GREYWICK",258,109,12,0xffffe6b8,true);
+        rect(c,115,155,220,245,0xff59747a);
+        rect(c,270,155,375,245,0xff59747a);
+        rect(c,505,110,700,245,0xff876b50);
+        rect(c,530,130,675,165,0xffe7d6ac);
+        text(c,"TICKETS",602,153,8,0xff4e463c,true);
+        drawBench(c,240,420); drawBench(c,450,420); drawBench(c,760,420);
+        // Platform lane and rails.
+        rect(c,0,560,1100,650,0xffa49a82);
+        rect(c,0,700,1100,720,0xff3a4242);
+        rect(c,0,760,1100,780,0xff3a4242);
+        for(int x=0;x<1100;x+=65) rect(c,x,695,x+12,785,0xff7a6c58);
+        rect(c,0,530,1100,545,0xffffdf9b);
+        rect(c,790,245,940,285,0xff5a5046);
+        text(c,"PLATFORM 2",865,270,8,0xffffe8c8,true);
+        if(trainArrived) drawTrain(c,440,575);
+        else text(c,"THE PLATFORM IS QUIET",550,510,9,0xff756b5a,false);
+        drawPerson(c,330,330,0xff8f817e,false);
+        speechBubble(c,350,292,"No timetable...");
+        drawWorldArrow(c,trainArrived?trainX():850,trainArrived?trainY():320);
+        drawAlex(c,px,py);
+        worldBorder(c,1100,1000);
+        c.restore();
     }
 
-    private void building(Canvas c,float x,float y,float r,float b) {
-        rect(c,x,y,r,b,0xff555d5e);
-        rect(c,x+12,y+12,r-12,b-12,0xff929795);
-        rect(c,x+25,y+25,r-25,y+42,0xffaeb3ae);
-        rect(c,(x+r)/2-18,b-48,(x+r)/2+18,b-12,0xff454b4b);
-        for(float wx=x+45;wx<r-20;wx+=70) {
-            rect(c,wx,y+70,wx+25,y+102,0xff596c70);
-            rect(c,wx,y+145,wx+25,y+177,0xff596c70);
+    private void drawPondScene(Canvas c) {
+        float camX=px-180, camY=py-390;
+        c.save(); c.translate(-camX,-camY);
+        rect(c,0,0,2700,2100,0xff789a70);
+        // A defined pale gravel path leads from the station to the pond.
+        rect(c,120,840,1900,1050,0xffc8b991);
+        rect(c,170,865,1900,1020,0xffe0d0aa);
+        rect(c,550,1000,720,1260,0xffc8b991);
+        rect(c,550,1000,720,1260,0xffe0d0aa);
+        rect(c,680,1180,1700,1320,0xffc8b991);
+        rect(c,680,1200,1700,1300,0xffe0d0aa);
+        // Pond bank, water and highlights.
+        rect(c,1700,420,2530,1320,0xffb5b18b);
+        rect(c,1770,480,2470,1260,0xff3d8792);
+        rect(c,1810,520,2400,1210,0xff4e9e9d);
+        for(int y=570;y<1190;y+=105) {
+            rect(c,1850,y,1940,y+5,0xff8ac2b6);
+            rect(c,2100,y+35,2250,y+40,0xff8ac2b6);
+            rect(c,2320,y+12,2400,y+17,0xff8ac2b6);
         }
-        // Roof edge gives the buildings a readable pixel-art silhouette.
-        rect(c,x-8,y-8,r+8,y+12,0xff454d4e);
+        // Reeds, stepping stones and a little wooden jetty.
+        for(int x=1710;x<2470;x+=45) {
+            rect(c,x,450,x+4,485,0xff66804d);
+            rect(c,x+8,460,x+12,490,0xff66804d);
+        }
+        rect(c,2250,1270,2400,1420,0xff927552);
+        for(int x=2260;x<2390;x+=24) rect(c,x,1280,x+5,1410,0xffc4a47b);
+        // Wooded areas around the walking path; every tree has a reserved clear spot.
+        for(float[] t:pondTrees) if(!nearBuilding(t[0],t[1],pondBuildings) && !pondPath(t[0],t[1])) drawTree(c,t[0],t[1]);
+        for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
+        drawCafeExterior(c);
+        // The small station exit behind the player.
+        rect(c,80,720,300,840,0xff927f67);
+        text(c,"WESTRIDGE",190,710,8,0xffffe6c2,true);
+        if(!ciroRevealed) {
+            drawCiro(c,ciroX,ciroY);
+            if(distance(px,py,ciroX,ciroY)<210) {
+                rect(c,ciroX-23,ciroY-43,ciroX+23,ciroY-28,0xe9121a1b);
+                text(c,"???",ciroX,ciroY-32,7,Color.WHITE,true);
+            }
+        } else {
+            drawCiro(c,ciroX,ciroY);
+            if(distance(px,py,ciroX,ciroY)<210) {
+                rect(c,ciroX-23,ciroY-43,ciroX+23,ciroY-28,0xe9121a1b);
+                text(c,"CIRO",ciroX,ciroY-32,7,Color.WHITE,true);
+            }
+        }
+        if(cafeAccepted || noCafeBranch) drawWorldArrow(c,ciroX,ciroY);
+        else if(!ciroMet) drawWorldArrow(c,ciroX,ciroY);
+        drawAlex(c,px,py);
+        drawBench(c,1600,1450);
+        worldBorder(c,2700,2100);
+        c.restore();
     }
 
-    private void tree(Canvas c,float x,float y) {
-        rect(c,x-6,y+12,x+6,y+31,0xff594a39);
-        rect(c,x-20,y-12,x+20,y+18,0xff315f43);
-        rect(c,x-15,y-25,x+15,y+9,0xff477b4e);
-        rect(c,x-8,y-32,x+8,y-12,0xff5b8b56);
+    private void drawCafeExterior(Canvas c) {
+        drawHouse(c,2250,1460,2550,1790);
+        rect(c,2270,1480,2530,1540,0xff8b4e43);
+        text(c,"THE BLUE LANTERN",2400,1520,9,0xffffedcf,true);
+        rect(c,2320,1580,2480,1740,0xff5e7d82);
+        rect(c,2330,1590,2470,1730,0xffb7d1c5);
+        rect(c,2390,1600,2410,1730,0xff75523e);
+    }
+
+    private void drawCafeScene(Canvas c) {
+        rect(c,0,0,360,800,0xff9b8067);
+        rect(c,0,0,360,95,0xff6d473d);
+        text(c,"THE BLUE LANTERN",180,58,14,0xffffedcf,true);
+        // warm wooden floorboards
+        for(int y=120;y<800;y+=65) rect(c,0,y,360,y+2,0xff8c7159);
+        // front windows and hanging lamps
+        rect(c,18,115,112,285,0xff6e9a9a);
+        rect(c,24,122,106,278,0xffa7c7b5);
+        rect(c,248,115,342,285,0xff6e9a9a);
+        rect(c,254,122,336,278,0xffa7c7b5);
+        for(int x=90;x<300;x+=105) {
+            rect(c,x,90,x+4,165,0xff4c3b31);
+            c.drawCircle(x+2,172,18,palette(0xffffd28a));
+        }
+        // Customers at tables with conversation bubbles.
+        drawCafeCustomer(c,52,365,0xffc68f77);
+        drawCafeCustomer(c,120,390,0xff7998ad);
+        speechBubble(c,80,320,"Did you hear?");
+        drawCafeCustomer(c,260,365,0xff8ca47b);
+        drawCafeCustomer(c,305,390,0xffc1a16d);
+        speechBubble(c,280,320,"No way...");
+        drawCafeCustomer(c,70,570,0xffb38aa7);
+        speechBubble(c,70,525,"The weather...");
+        drawCafeCustomer(c,290,570,0xff789b8d);
+        speechBubble(c,290,525,"Tomorrow?");
+        // Counter and barista
+        rect(c,120,170,240,240,0xff75503d);
+        rect(c,130,180,230,195,0xffd4b68a);
+        drawPerson(c,180,205,0xffd6a06d,false);
+        text(c,"BAR",180,158,7,0xffffe9c7,true);
+        // Alex and Ciro are foreground characters.
+        drawAlex(c,145,700);
+        drawCiro(c,220,700);
+        if(cafeStage<2) {
+            rect(c,12,575,348,780,0xf20c1516);
+            textLeft(c,"CIRO",28,600,9,0xffffe4c4,true);
+            if(cafeStage==0) {
+                wrap(c,"Ciro glances around the café, then looks back at you. “This place is usually quiet around this time. I think I'll have an espresso macchiato.”",28,625,300,14,Color.WHITE);
+                button(c,"NEXT",245,735,333,770,true);
+            } else {
+                wrap(c,"“What about you? Get whatever you like, my treat,” Ciro says, gesturing toward the menu.",28,625,300,14,Color.WHITE);
+                button(c,"LATTE",22,700,122,738,false);
+                button(c,"TEA",130,700,230,738,false);
+                button(c,"HOT CHOCOLATE",238,700,338,738,false);
+            }
+        } else if(cafeStage==2) {
+            rect(c,12,565,348,780,0xf20c1516);
+            textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
+            wrap(c,"“So, Alex,” Ciro says, settling into his chair, “what made you come all the way to Greywick? Was it really only the rumour?”",28,615,300,14,Color.WHITE);
+            button(c,"TELL HIM ABOUT THE RUMOUR",25,720,335,760,true);
+        } else {
+            rect(c,12,565,348,780,0xf20c1516);
+            textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
+            wrap(c,"The conversation drifts from Greywick to music, old stories, and the strange things people believe when they cannot explain something. Ciro is easy to talk to, but every now and then his answers leave you with another question.",28,615,300,14,Color.WHITE);
+            button(c,"CONTINUE",245,735,333,770,true);
+        }
+    }
+
+    private void drawWorldHud(Canvas c) {
+        rect(c,8,10,352,58,0xd91a2424);
+        String place = location==0 ? "GREYWICK  /  TOWN" : location==1 ? "GREYWICK  /  STATION" : "WESTRIDGE  /  MIRRORWATER";
+        textLeft(c,place,18,29,8,0xffffedcf,true);
+        textLeft(c,location==0 ? "ASK THE RESIDENTS" : location==1 ? "FIND THE PLATFORM" : "FOLLOW THE STORY",18,46,7,0xffc6d7c9,false);
+        // Yellow map toggle: > opens, < closes.
+        rect(c,8,68,47,108,0xffe6c45f);
+        text(c,mapOpen ? "<" : ">",27,96,23,0xff283431,true);
+        if(location==0) {
+            textRight(c,"RUMOURS "+interviews+"/6",350,94,8,0xffffedcf,true);
+        } else if(location==1) {
+            textRight(c,trainArrived?"TRAIN ARRIVED":"WAITING FOR TRAIN",350,94,7,0xffffedcf,true);
+        } else if(location==2 && !ciroRevealed) {
+            textRight(c,"MIRRORWATER POND",350,94,7,0xffffedcf,true);
+        }
+        if(location!=3) {
+            drawJoystick(c);
+            if(location==0) button(c,nearStationDoor()?"ENTER":"TALK",242,663,350,724,false);
+            else if(location==1) button(c,trainArrived && distance(px,py,trainX(),trainY())<240?"BOARD":"LOOK",242,663,350,724,false);
+            else button(c,nearCiro()?"TALK":"LOOK",242,663,350,724,false);
+            text(c,"MOVE",80,638,7,0xffe0e0d0,false);
+            float tx=location==0?stationDoorX():location==1?trainX():ciroX;
+            float ty=location==0?stationDoorY():location==1?trainY():ciroY;
+            drawCompass(c,tx,ty);
+        }
+        if(location==0 && interviews<6) {
+            text(c,"SPEAK TO SIX RESIDENTS",180,626,7,0xfff5e5c4,false);
+        }
+    }
+
+    private void drawFullMap(Canvas c) {
+        rect(c,0,0,360,800,0xf20b1418);
+        rect(c,15,90,345,760,0xffe2d4b6);
+        text(c,180,72,"MAP",14,0xffffedcf,true);
+        // A compact schematic map with the actual major landmarks.
+        if(location==0) {
+            rect(c,28,125,332,720,0xff8baa77);
+            rect(c,28,620,332,720,0xffd5c49e);
+            rect(c,28,670,332,720,0xff4b9298);
+            for(int y=185;y<620;y+=120) rect(c,28,y,332,y+12,0xff606a69);
+            for(int x=90;x<332;x+=80) rect(c,x,125,x+12,620,0xff606a69);
+            for(float[] b:buildings) {
+                float x=28+b[0]/3500f*304, y=125+b[1]/2900f*595;
+                float r=28+b[2]/3500f*304, bot=125+b[3]/2900f*595;
+                rect(c,x,y,r,bot,0xffc18c70);
+            }
+            rect(c,302,360,327,485,0xff8e684c);
+            text(c,"STATION",300,350,6,0xff493d34,true);
+            text(c,"BEACH",180,680,7,0xfff5e8c8,true);
+            float mx=28+px/3500f*304, my=125+py/2900f*595;
+            c.drawCircle(mx,my,6,palette(0xffd83d3d));
+            text(c,"YOU",mx,my-10,6,0xff3b3030,true);
+        } else if(location==1) {
+            rect(c,28,125,332,720,0xffbca98b);
+            rect(c,28,500,332,560,0xff444d4d);
+            rect(c,28,560,332,590,0xff353d3d);
+            rect(c,75,175,180,310,0xff927a60);
+            rect(c,210,380,315,500,0xff8c6b50);
+            c.drawCircle(175,565,6,palette(0xffd83d3d));
+            text(c,"YOU",185,562,6,0xff3b3030,true);
+            text(c,trainArrived?"TRAIN":"PLATFORM",260,535,7,0xfff4e4c3,true);
+        } else {
+            rect(c,28,125,332,720,0xff8baa77);
+            rect(c,195,230,320,480,0xff4a9da0);
+            rect(c,208,245,308,465,0xff73b7ad);
+            rect(c,35,405,205,435,0xffd5c49e);
+            for(float[] t:pondTrees) {
+                float x=28+t[0]/2700f*304, y=125+t[1]/2100f*595;
+                c.drawCircle(x,y,3,palette(0xff426c4d));
+            }
+            c.drawCircle(28+px/2700f*304,125+py/2100f*595,6,palette(0xffd83d3d));
+            c.drawCircle(28+ciroX/2700f*304,125+ciroY/2100f*595,5,palette(0xff272d30));
+            text(c,"MIRRORWATER",255,215,7,0xfff4e4c3,true);
+            text(c,"CIRO",28+ciroX/2700f*304,125+ciroY/2100f*595-10,6,0xff292f30,true);
+        }
+        rect(c,8,68,47,108,0xffe6c45f);
+        text(c,"<",27,96,23,0xff283431,true);
+        text(c,"TAP < TO CLOSE",180,744,7,0xff4a5046,false);
+    }
+
+    private void drawDialog(Canvas c) {
+        rect(c,10,500,350,786,0xf20c1518);
+        rect(c,10,500,350,504,0xffe4c56f);
+        textLeft(c,dialogName,27,528,10,0xffffe5c4,true);
+        if(location==0 && talkingTo!=null) {
+            wrap(c,talkingTo.line,27,557,306,15,0xfff3f0e5);
+            wrap(c,"The resident glances toward the old railway, then looks away.",27,640,306,14,0xffc2d0c8);
+            button(c,"THANKS",245,735,333,770,true);
+        } else if(location==2 && talkingTo==null) {
+            if(dialogIndex<activeLines.length) wrap(c,activeLines[dialogIndex],27,558,306,16,0xfff3f0e5);
+            if(dialogIndex<activeLines.length-1) button(c,"CONTINUE",235,735,333,770,true);
+            else if(!ciroRevealed) button(c,"LET HIM INTRODUCE HIMSELF",25,735,333,770,true);
+            else button(c,"CONTINUE",235,735,333,770,true);
+        }
+        if(location==2 && dialogIndex>=activeLines.length && ciroRevealed && !showNotice) {
+            // café choice is rendered by the dedicated choice panel below.
+        }
+    }
+
+    private void drawWorldArrow(Canvas c,float targetX,float targetY) {
+        float sx=targetX, sy=targetY;
+        float dx=sx-px, dy=sy-py;
+        float angle=(float)Math.atan2(dy,dx);
+        float ax=px+(float)Math.cos(angle)*58, ay=py+(float)Math.sin(angle)*58;
+        p.setColor(0xffffffff); p.setStyle(Paint.Style.FILL);
+        float[] xs={ax+(float)Math.cos(angle)*14,ax+(float)Math.cos(angle+2.55f)*12,ax+(float)Math.cos(angle-2.55f)*12};
+        float[] ys={ay+(float)Math.sin(angle)*14,ay+(float)Math.sin(angle+2.55f)*12,ay+(float)Math.sin(angle-2.55f)*12};
+        android.graphics.Path path=new android.graphics.Path();
+        path.moveTo(xs[0],ys[0]);path.lineTo(xs[1],ys[1]);path.lineTo(xs[2],ys[2]);path.close();
+        c.drawPath(path,p);
+    }
+
+    private void drawCompass(Canvas c,float tx,float ty) {
+        float angle=(float)Math.atan2(ty-py,tx-px);
+        float cx=180,cy=91;
+        p.setColor(0xffffffff);p.setStyle(Paint.Style.FILL);
+        android.graphics.Path path=new android.graphics.Path();
+        path.moveTo(cx+(float)Math.cos(angle)*12,cy+(float)Math.sin(angle)*12);
+        path.lineTo(cx+(float)Math.cos(angle+2.5f)*9,cy+(float)Math.sin(angle+2.5f)*9);
+        path.lineTo(cx+(float)Math.cos(angle-2.5f)*9,cy+(float)Math.sin(angle-2.5f)*9);
+        path.close();c.drawPath(path,p);
+    }
+
+    private void drawTrain(Canvas c,float x,float y) {
+        rect(c,x-190,y-68,x+190,y+68,0xff344d59);
+        rect(c,x-172,y-52,x+170,y-8,0xffa7c3ba);
+        for(int wx=(int)x-155;wx<x+155;wx+=64) {
+            rect(c,wx,y-45,wx+42,y-15,0xffd5e0d1);
+            rect(c,wx+19,y-45,wx+22,y-15,0xff647d7d);
+        }
+        rect(c,x-188,y+48,x+188,y+60,0xff202829);
+        for(int wx=(int)x-135;wx<x+160;wx+=78) c.drawCircle(wx,y+66,10,palette(0xff202829));
+        rect(c,x+150,y-65,x+188,y+48,0xffd4b477);
+        text(c,"BOARD",x,y-83,9,0xfffff0d0,true);
+    }
+
+    private void drawPerson(Canvas c,float x,float y,int color,boolean facingLeft) {
+        rect(c,x-8,y-7,x+8,y+9,color);
+        rect(c,x-5,y-15,x+5,y-7,0xffd7b29b);
+        rect(c,x-7,y+9,x-2,y+15,0xff39312d);
+        rect(c,x+2,y+9,x+7,y+15,0xff39312d);
+        rect(c,x-7,y-17,x+6,y-13,0xff443a35);
+    }
+
+    private void drawAlex(Canvas c,float x,float y) {
+        // Alex: black coat, very pale face, long white hair, red eyes and dark brows.
+        rect(c,x-9,y-12,x+9,y+10,0xff17191d);
+        rect(c,x-6,y-18,x+6,y-7,0xffeee5d9);
+        rect(c,x-8,y-22,x+8,y-14,0xffe8e4dc);
+        rect(c,x-10,y-17,x-6,y+12,0xffe8e4dc);
+        rect(c,x+6,y-17,x+10,y+12,0xffe8e4dc);
+        rect(c,x-5,y-15,x-1,y-14,0xff252126);
+        rect(c,x+2,y-15,x+6,y-14,0xff252126);
+        rect(c,x-4,y-11,x-2,y-9,0xffb52f3a);
+        rect(c,x+2,y-11,x+4,y-9,0xffb52f3a);
+        rect(c,x-7,y+10,x-2,y+16,0xff151619);
+        rect(c,x+2,y+10,x+7,y+16,0xff151619);
+    }
+
+    private void drawCiro(Canvas c,float x,float y) {
+        // Ciro: black shoulder-length hair, warm skin, moustache, dark elegant clothing.
+        rect(c,x-9,y-11,x+9,y+11,0xff25252a);
+        rect(c,x-6,y-18,x+6,y-7,0xffbd8f70);
+        rect(c,x-9,y-22,x+9,y-13,0xff16171b);
+        rect(c,x-10,y-17,x-6,y+7,0xff17181d);
+        rect(c,x+6,y-17,x+10,y+7,0xff17181d);
+        rect(c,x-4,y-11,x-1,y-10,0xff46312a);
+        rect(c,x+2,y-11,x+5,y-10,0xff46312a);
+        rect(c,x-3,y-7,x+4,y-5,0xff171313);
+        rect(c,x-7,y+10,x-2,y+16,0xff17181d);
+        rect(c,x+2,y+10,x+7,y+16,0xff17181d);
+    }
+
+    private void drawCafeCustomer(Canvas c,float x,float y,int color) {
+        drawPerson(c,x,y,color,false);
+        rect(c,x-20,y+14,x+20,y+18,0xff684a37);
+        rect(c,x-18,y+18,x-14,y+35,0xff684a37);
+        rect(c,x+14,y+18,x+18,y+35,0xff684a37);
+    }
+
+    private void speechBubble(Canvas c,float x,float y,String s) {
+        rect(c,x-33,y-16,x+33,y+4,0xfff5f0df);
+        rect(c,x-5,y+4,x+2,y+10,0xfff5f0df);
+        text(c,s,x,y-3,5,0xff454039,false);
+    }
+
+    private void drawBench(Canvas c,float x,float y) {
+        rect(c,x-30,y-4,x+30,y+4,0xff9c6f4a);
+        rect(c,x-28,y-12,x+28,y-5,0xffbc8b5c);
+        rect(c,x-24,y+4,x-20,y+15,0xff554b3d);
+        rect(c,x+20,y+4,x+24,y+15,0xff554b3d);
+    }
+
+    private void drawTree(Canvas c,float x,float y) {
+        rect(c,x-5,y+10,x+5,y+30,0xff76523c);
+        rect(c,x-20,y-12,x+20,y+18,0xff326d4a);
+        rect(c,x-16,y-25,x+16,y+10,0xff438456);
+        rect(c,x-9,y-32,x+9,y-14,0xff69a05e);
+        rect(c,x-9,y-7,x-3,y-1,0xff8eb76a);
     }
 
     private void drawCar(Canvas c,Car car) {
         if(car.horizontal) {
-            rect(c,car.x-27,car.y-10,car.x+27,car.y+10,car.color);
-            rect(c,car.x-12,car.y-8,car.x+12,car.y+8,0xffa9bdba);
-            rect(c,car.x-20,car.y+8,car.x-10,car.y+13,0xff202526);
-            rect(c,car.x+10,car.y+8,car.x+20,car.y+13,0xff202526);
+            rect(c,car.x-27,car.y-11,car.x+27,car.y+11,car.color);
+            rect(c,car.x-12,car.y-8,car.x+13,car.y+8,0xffb5d1c9);
+            rect(c,car.x-20,car.y+8,car.x-11,car.y+13,0xff24282a);
+            rect(c,car.x+11,car.y+8,car.x+20,car.y+13,0xff24282a);
         } else {
-            rect(c,car.x-10,car.y-27,car.x+10,car.y+27,car.color);
-            rect(c,car.x-8,car.y-12,car.x+8,car.y+12,0xffa9bdba);
-            rect(c,car.x+8,car.y-20,car.x+13,car.y-10,0xff202526);
-            rect(c,car.x+8,car.y+10,car.x+13,car.y+20,0xff202526);
+            rect(c,car.x-11,car.y-27,car.x+11,car.y+27,car.color);
+            rect(c,car.x-8,car.y-12,car.x+8,car.y+13,0xffb5d1c9);
+            rect(c,car.x+8,car.y-20,car.x+13,car.y-11,0xff24282a);
+            rect(c,car.x+8,car.y+11,car.x+13,car.y+20,0xff24282a);
         }
-    }
-
-    private void drawNpc(Canvas c,Npc n) {
-        rect(c,n.x-8,n.y-9,n.x+8,n.y+7,n.color);
-        rect(c,n.x-5,n.y-15,n.x+5,n.y-8,0xffd6b69b);
-        rect(c,n.x-6,n.y+7,n.x-2,n.y+12,0xff252b2b);
-        rect(c,n.x+2,n.y+7,n.x+6,n.y+12,0xff252b2b);
-        if(distance(px,py,n.x,n.y)<125) {
-            rect(c,n.x-34,n.y-38,n.x+34,n.y-23,0xdd111515);
-            text(c,n.name,n.x,n.y-27,6,Color.WHITE,true);
-        }
-    }
-
-    private void drawPlayer(Canvas c) {
-        rect(c,px-9,py-13,px+9,py+5,0xffd94b43);
-        rect(c,px-5,py-18,px+5,py-12,0xfff0b7a0);
-        rect(c,px-7,py+5,px-2,py+10,0xff242424);
-        rect(c,px+2,py+5,px+7,py+10,0xff242424);
     }
 
     private void drawJoystick(Canvas c) {
-        p.setColor(0x66565f60);p.setStyle(Paint.Style.FILL);c.drawCircle(80,700,48,p);
-        p.setColor(0xffaeb7b4);c.drawCircle(80+moveX*22,700+moveY*22,17,p);
-        p.setColor(0xffd9dedb);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(80,700,48,p);p.setStyle(Paint.Style.FILL);
-    }
-
-    private void drawDialog(Canvas c) {
-        rect(c,12,505,348,780,0xf20a0c0d);
-        rect(c,12,505,348,508,0xffd8ddd8);
-        textLeft(c,dialogName,28,531,10,0xffe2e7e2,true);
-        wrap(c,dialogText,28,557,300,15,Color.WHITE);
-        button(c,"ASK ABOUT THE TOWN",25,635,335,670,false);
-        button(c,"ASK ABOUT THE STATION",25,678,335,713,false);
-        button(c,"LEAVE",25,721,335,760,true);
-    }
-
-    private String actionLabel() {
-        if(area==0 && distance(px,py,4040,1730)<150) return "ENTER";
-        if(area==1 && trainArrived && distance(px,py,890,620)<230) return "BOARD";
-        return "TALK";
+        p.setColor(0x66505e5c);p.setStyle(Paint.Style.FILL);c.drawCircle(80,700,48,p);
+        p.setColor(0xffd4dfd1);c.drawCircle(80+moveX*22,700+moveY*22,17,p);
+        p.setColor(0xfff3e7c7);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(80,700,48,p);p.setStyle(Paint.Style.FILL);
     }
 
     private void updateWorld() {
         long now=System.currentTimeMillis();
         if(fadeAlpha>0) {
-            fadeAlpha=Math.min(255,fadeAlpha+22);
+            fadeAlpha=Math.min(255,fadeAlpha+24);
             if(fadeAlpha>=255 && transitionTo>=0) {
-                switchArea(transitionTo);
+                switchLocation(transitionTo);
                 transitionTo=-1;
-            } else if(transitionTo<0) fadeAlpha=Math.max(0,fadeAlpha-18);
+            } else if(transitionTo<0) fadeAlpha=Math.max(0,fadeAlpha-20);
         }
         if(showNotice && now>noticeUntil) showNotice=false;
-        if(screen!=2) return;
+        if(screen!=2 || mapOpen) return;
 
-        if(area==1 && !trainArrived && now-areaStartedAt>45000) {
+        if(location==0) {
+            if(now>=nextCarAt) spawnCar();
+            updateCars();
+            for(Npc n:crowd) n.update();
+        } else if(location==1 && !trainArrived && now-stationEnteredAt>28000) {
             trainArrived=true;
-            notice("A TRAIN HAS ARRIVED. IT WAS NOT ON THE CLOCK.");
+            notice("A TRAIN HAS ARRIVED. THE DESTINATION BOARD SAYS WESTRIDGE.");
+        } else if(location==2 && cafeAccepted && ciroWalking) {
+            moveCiro();
+            if(distance(px,py,ciroX,ciroY)>480) {
+                // Compass keeps pointing to Ciro even when he is off screen.
+            }
+            if(ciroPath>=ciroRoute.length && distance(px,py,ciroX,ciroY)<145) beginTransition(3);
         }
-        if(area==0 && now>=nextCarAt) spawnCar();
-        updateCars();
-        // NPCs keep moving even while a conversation is open.
-        for(Npc n:npcs) n.update(npcs,worldW,worldH);
-        if(showDialog || endingShown || fadeAlpha>0) return;
-
+        if(showDialog || endingShown || fadeAlpha>0 || location==3) return;
         float len=(float)Math.sqrt(moveX*moveX+moveY*moveY);
         if(len>0.08f) {
-            float nx=px+moveX/Math.max(1,len)*3.0f;
-            float ny=py+moveY/Math.max(1,len)*3.0f;
+            float speed=location==2?2.8f:3.0f;
+            float nx=px+moveX/Math.max(1,len)*speed;
+            float ny=py+moveY/Math.max(1,len)*speed;
             if(!blocked(nx,py)) px=nx;
             if(!blocked(px,ny)) py=ny;
         }
-        if(area==2 && clueCount>=6 && now-startedAt>=600000 && !endingShown) {
-            endingShown=true;
-            notice("YOU HAVE BEEN HERE FOR TEN MINUTES.");
-        }
+    }
+
+    private void moveCiro() {
+        if(ciroPath>=ciroRoute.length) return;
+        float tx=ciroRoute[ciroPath][0],ty=ciroRoute[ciroPath][1];
+        float dx=tx-ciroX,dy=ty-ciroY,d=(float)Math.sqrt(dx*dx+dy*dy);
+        if(d<9) {ciroPath++;return;}
+        ciroX+=dx/Math.max(1,d)*0.75f;
+        ciroY+=dy/Math.max(1,d)*0.75f;
     }
 
     private void spawnCar() {
-        boolean horizontal=random.nextBoolean();
-        int lane=random.nextInt(3);
-        float[] roads=horizontal?new float[]{885,1490,2170}:new float[]{925,1525,2275,2935};
-        float laneY=roads[random.nextInt(roads.length)];
-        float x=horizontal?(random.nextBoolean()?-40:worldW+40):laneY;
-        float y=horizontal?laneY:(random.nextBoolean()?-40:worldH+40);
-        float direction=(horizontal?(x<0?1:-1):(y<0?1:-1));
-        int[] colors={0xff9b554b,0xff54798a,0xffc4b88e,0xff65725f,0xff6b626e};
-        cars.add(new Car(x,y,horizontal,direction*(1.1f+random.nextFloat()*0.8f),colors[random.nextInt(colors.length)]));
-        nextCarAt=System.currentTimeMillis()+6500+random.nextInt(6500);
+        boolean horizontal=true;
+        float[] lanes={505,1060,1630,2200};
+        float y=lanes[(int)(Math.random()*lanes.length)];
+        float x=Math.random()<0.5?-50:worldW+50;
+        float speed=x<0?1.5f:-1.5f;
+        int[] colors={0xffa95e4e,0xff547f8c,0xffd1b16e,0xff647d60,0xff806d8b};
+        int color=colors[(int)(Math.random()*colors.length)];
+        cars.add(new Car(x,y,horizontal,speed,color));
+        nextCarAt=System.currentTimeMillis()+6500+(long)(Math.random()*7000);
     }
 
     private void updateCars() {
         for(int i=cars.size()-1;i>=0;i--) {
-            Car car=cars.get(i);
-            if(car.horizontal) car.x+=car.speed; else car.y+=car.speed;
-            if(car.x<-100||car.x>worldW+100||car.y<-100||car.y>worldH+100) cars.remove(i);
+            Car car=cars.get(i);car.x+=car.speed;
+            if(car.x<-100||car.x>worldW+100) cars.remove(i);
         }
     }
 
     private boolean blocked(float x,float y) {
-        if(area==1) return x<25||y<25||x>1175||y>950;
-        float maxW=area==2?3600:worldW, maxH=area==2?3000:worldH;
-        if(x<35||y<35||x>maxW-35||y>maxH-35) return true;
-        float[][] list=area==2?farBuildings:buildings;
-        if(insideAny(x,y,list,0)) return true;
-        // Station building and fuel canopy.
-        if(area==0 && ((inside(x,y,3830,1260,4250,1770)&&!(x>3960&&x<4120&&y>1690&&y<1795))||inside(x,y,3500,1420,3790,1690))) return true;
-        // Tree trunks/canopies are solid; paths and streets remain clear.
-        if(area==0 && (inTownTree(x,y)||inForestTree(x,y))) return true;
-        if(area==2 && inFarTree(x,y)) return true;
-        // River can only be crossed on the bridge.
-        if(area==0 && x>3270&&x<3440 && !(y>1160&&y<1370)) return true;
+        if(location==1) return x<25||y<25||x>1075||y>975;
+        float maxW=location==2?2700:worldW,maxH=location==2?2100:worldH;
+        if(x<25||y<25||x>maxW-25||y>maxH-25) return true;
+        if(location==0) {
+            if(insideAny(x,y,buildings,0)) return true;
+            if(inside(x,y,3160,1110,3420,1640) && !(x>3230&&x<3340&&y>1580&&y<1710)) return true;
+            for(float[] t:townTrees) if(distance(x,y,t[0],t[1])<26) return true;
+            if(onRoad(x,y)) return false;
+            return false;
+        }
+        if(location==2) {
+            if(insideAny(x,y,pondBuildings,0)) return true;
+            for(float[] t:pondTrees) if(distance(x,y,t[0],t[1])<25) return true;
+            if(inside(x,y,1770,480,2470,1260)) return true;
+            if(inside(x,y,2250,1460,2550,1790)) return true;
+            return false;
+        }
         return false;
     }
 
@@ -478,229 +862,191 @@ public class GameView extends View {
         return false;
     }
 
-    private boolean inTownTree(float x,float y) {
-        if(x>1650&&x<2140&&y>1030&&y<1370) return gridTree(x,y,1680,1060,95,95);
-        for(int tx=250;tx<3150;tx+=180) {
-            if(Math.abs(x-tx)<25 && (Math.abs(y-740)<34||Math.abs(y-2320)<34)) return true;
-        }
-        return false;
-    }
-
-    private boolean inForestTree(float x,float y) {
-        for(int tx=3150;tx<3800;tx+=75) for(int ty=250;ty<2480;ty+=100) {
-            if(ty>1100&&ty<1800) continue;
-            if(Math.abs(x-tx)<25&&Math.abs(y-ty)<35&&!nearRoad(tx,ty)&&!nearBuilding(tx,ty,buildings)) return true;
-        }
-        return false;
-    }
-
-    private boolean inFarTree(float x,float y) {
-        for(int tx=100;tx<3400;tx+=120) {
-            if(Math.abs(x-tx)<25&&(Math.abs(y-300)<35||Math.abs(y-1850)<35)) return true;
-        }
-        for(int tx=2950;tx<3500;tx+=70) for(int ty=350;ty<2200;ty+=100) {
-            if(Math.abs(x-tx)<25&&Math.abs(y-ty)<35&&!nearRoad(tx,ty)&&!nearBuilding(tx,ty,farBuildings)) return true;
-        }
-        return false;
-    }
-
-    private boolean gridTree(float x,float y,int sx,int sy,int dx,int dy) {
-        int tx=sx+Math.round((x-sx)/dx)*dx, ty=sy+Math.round((y-sy)/dy)*dy;
-        return Math.abs(x-tx)<25&&Math.abs(y-ty)<35;
-    }
-
     private boolean nearBuilding(float x,float y,float[][] list) {
         return insideAny(x,y,list,45);
     }
 
-    private boolean nearRoad(float x,float y) {
-        return (y>800&&y<950)||(y>1410&&y<1630)||(y>2090&&y<2250)||
-               (x>830&&x<1030)||(x>1430&&x<1630)||(x>2180&&x<2380)||(x>2840&&x<3040);
+    private boolean onRoad(float x,float y) {
+        return (y>450&&y<560)||(y>1020&&y<1100)||(y>1590&&y<1670)||(y>2160&&y<2240)||
+               (x>660&&x<740)||(x>1380&&x<1460)||(x>2100&&x<2180)||(x>2830&&x<2910)||
+               (x>2910&&x<3160&&y>1290&&y<1410);
+    }
+
+    private boolean pondPath(float x,float y) {
+        return (x>120&&x<1900&&y>840&&y<1050)||(x>550&&x<720&&y>1000&&y<1260)||
+               (x>680&&x<1700&&y>1180&&y<1320);
     }
 
     private boolean inside(float x,float y,float l,float t,float r,float b) {
         return x>l&&x<r&&y>t&&y<b;
     }
 
-    private void startTalk() {
-        if(showDialog) return;
-        if(area==0 && distance(px,py,4040,1730)<150) {
-            if(clueCount<3) { notice("THE STATION DOOR IS LOCKED. FIND THE THREE TOWN CLUES."); return; }
-            beginTransition(1);return;
+    private boolean nearStationDoor() { return location==0&&distance(px,py,3285,1670)<150; }
+    private float stationDoorX() { return 3285; }
+    private float stationDoorY() { return 1670; }
+    private float trainX() { return 850; }
+    private float trainY() { return 650; }
+    private boolean nearCiro() { return location==2&&distance(px,py,ciroX,ciroY)<125; }
+
+    private void startAction() {
+        if(location==0) {
+            if(nearStationDoor()) {
+                if(interviews<6) { notice("ASK SIX RESIDENTS ABOUT THE STRANGE LIGHT FIRST.");return; }
+                beginTransition(1);return;
+            }
+            Npc nearest=null;float best=125;
+            for(Npc n:crowd) {
+                float d=distance(px,py,n.x,n.y);
+                if(d<best){best=d;nearest=n;}
+            }
+            if(nearest==null) {notice("NO ONE IS CLOSE ENOUGH. TRY THE SIDEWALKS OR THE SQUARE.");return;}
+            talkingTo=nearest;dialogName="???";showDialog=true;
+            if(!nearest.met) {nearest.met=true;interviews++;notice("A RUMOUR ADDED  /  "+interviews+" OF 6 RESIDENTS");}
+        } else if(location==1) {
+            if(trainArrived && distance(px,py,trainX(),trainY())<250) beginTransition(2);
+            else notice(trainArrived?"THE TRAIN DOORS ARE OPEN.":"THE PLATFORM IS EMPTY. WAIT FOR THE TRAIN.");
+        } else if(location==2) {
+            if(nearCiro() && !ciroMet) startCiroConversation();
+            else if(nearCiro() && ciroMet && !cafeAccepted && !noCafeBranch) startCiroConversation();
+            else if(cafeAccepted && distance(px,py,ciroX,ciroY)<170) notice("CIRO IS WAITING FOR YOU TO CATCH UP.");
+            else notice("FOLLOW THE WHITE ARROW TOWARD THE POND.");
         }
-        if(area==1 && trainArrived && distance(px,py,890,620)<230) {
-            beginTransition(2);return;
-        }
-        Npc nearest=null;float best=105;
-        for(Npc n:npcs) {
-            float d=distance(px,py,n.x,n.y);
-            if(d<best){best=d;nearest=n;}
-        }
-        if(nearest==null) { notice("NO ONE IS CLOSE ENOUGH TO TALK.");return; }
-        talkingTo=nearest;dialogName=nearest.name;dialogPage=0;dialogChoice=-1;
-        dialogText=dialogue(nearest,0);
+    }
+
+    private void startCiroConversation() {
+        ciroMet=true;
+        talkingTo=null;
+        dialogName="???";
+        activeLines=new String[] {
+            "The man by the water turns when he notices you. For a moment, he studies your face as if he is trying to place you.",
+            "“You came all this way for the light?” he asks. His voice is calm, almost amused. “People in Greywick do love a mystery.”",
+            "You mention the rumours, the stories about something that is not human, and the people who keep calling it a vampire.",
+            "He looks toward the pond. “I heard those stories too. I don't believe them. People see something they cannot explain and immediately invent a monster.”",
+            "A quiet pause follows. The water shifts behind him, catching the late light. He seems perfectly ordinary, and yet something about him feels difficult to read.",
+            "“I suppose we should start with names,” he says. “I'm Ciro.”"
+        };
+        dialogIndex=0;
         showDialog=true;
     }
 
-    private String dialogue(Npc n,int topic) {
-        if(area==0) {
-            if(n.name.equals("MARA")) return topic==0?"The sea has been pulling away from the shore every night. Nobody else seems worried.":topic==1?"The station clock stopped at 9:17, but I heard a train there yesterday.":"I found a brass ticket near the old pier. It had tomorrow's date.";
-            if(n.name.equals("ELI")) return topic==0?"The street signs change when it rains. I wrote the old names down, but the paper went blank.":topic==1?"There is a path through the trees, past the fuel stop. Don't follow the lights.":"Sometimes I hear a train under the pavement.";
-            if(n.name.equals("STATION KEEPER")) return topic==0?"The station used to be the busiest place in Greywick. Now nobody remembers the passengers.":topic==1?"Three things open the way, a bell, a ticket, and a name.":"The train will come when it is ready. It never follows the timetable.";
-            if(n.name.equals("JUNE")) return topic==0?"The beach is beautiful in the morning. The tide leaves strange little objects behind.":topic==1?"I saw footprints leading from the water to the station. No footprints came back.":"If you find a silver button, keep it safe.";
-            if(n.name.equals("NOAH")) return topic==0?"I keep a map of the town, but every time I draw the station it moves.":topic==1?"There is a road behind the woods that isn't on any map.":"Someone keeps leaving notes in my mailbox.";
-            if(n.name.equals("GAS ATTENDANT")) return topic==0?"Not many people drive this far out. The cars that pass never have drivers.":topic==1?"The station is beyond the tree line. I wouldn't go there after dark.":"I found a ticket under pump number two.";
-            if(topic==0) return "Greywick looks ordinary until you stay long enough. Then the little things stop making sense.";
-            if(topic==1) return "People talk about the station as if it were a person. Maybe it is.";
-            return "I don't think the town likes being watched.";
-        }
-        if(area==2) {
-            if(n.name.equals("THE GIRL IN BLUE")) return topic==0?"You took the train. That means the first town has already forgotten you.":topic==1?"There is another platform, farther north. It has no tracks.":"Your name was written on the ticket before you arrived.";
-            if(topic==0) return "This place is called North Crossing. We don't ask where visitors come from.";
-            if(topic==1) return "The old station is not the only station. There are doors where there should be walls.";
-            return "I think someone has been expecting you.";
-        }
-        return "The train is early. It is always early when someone is missing.";
-    }
-
-    private void chooseTopic(int topic) {
-        if(talkingTo==null) { showDialog=false;return; }
-        dialogChoice=topic;
-        dialogText=dialogue(talkingTo,topic);
-        if(!talkingTo.met) {
-            talkingTo.met=true;
-            if(area==0 && isClueNpc(talkingTo.name)) addClue(clueIndex(talkingTo.name));
-            if(area==2) {
-                if(talkingTo.name.equals("LENA")) addClue(3);
-                else if(talkingTo.name.equals("OSCAR")) addClue(4);
-                else if(talkingTo.name.equals("THE GIRL IN BLUE")) addClue(5);
+    private void advanceCiroDialog() {
+        if(dialogIndex<activeLines.length-1) {
+            dialogIndex++;
+            if(dialogIndex==activeLines.length-1) {
+                ciroRevealed=true;
+                dialogName="CIRO";
             }
+        } else {
+            showDialog=false;
+            talkingTo=null;
+            dialogName="CIRO";
+            showChoicePanel();
         }
     }
 
-    private boolean isClueNpc(String name) {
-        return name.equals("MARA")||name.equals("ELI")||name.equals("STATION KEEPER");
+    private boolean choicePanel=false;
+    private void showChoicePanel() { choicePanel=true; }
+
+    private void chooseCafe(boolean yes) {
+        choicePanel=false;
+        if(yes) {
+            cafeAccepted=true;
+            ciroWalking=true;
+            ciroPath=0;
+            notice("CIRO STARTS WALKING. FOLLOW HIM TO THE BLUE LANTERN.");
+        } else {
+            noCafeBranch=true;
+            activeLines=new String[] {
+                "“No problem,” Ciro says, without looking offended. “A café can wait.”",
+                "He nods toward the path beside the pond. “Then perhaps a walk. I was heading around the water anyway.”",
+                "For a while, the two of you follow the shore. Ciro talks about Greywick, the strange train, and how rumours change every time they are repeated.",
+                "He never claims to know what made the light. If anything, he seems more interested in why you came looking for it.",
+                "By the time the path curves back toward the station, the awkwardness has faded. You have not solved the mystery, but you have made a friend."
+            };
+            dialogName="CIRO";dialogIndex=0;showDialog=true;
+        }
     }
 
-    private int clueIndex(String name) {
-        if(name.equals("MARA")) return 0;
-        if(name.equals("ELI")) return 1;
-        return 2;
+    private void advanceNoCafe() {
+        if(dialogIndex<activeLines.length-1) dialogIndex++;
+        else {showDialog=false;endingShown=true;}
     }
 
-    private void addClue(int index) {
-        if(index<0||index>=clueFound.length||clueFound[index]) return;
-        clueFound[index]=true;
-        clueCount=0;
-        for(boolean found:clueFound) if(found) clueCount++;
-        notice(area==2?"A NEW CLUE HAS BEEN FOUND.":"A CLUE HAS BEEN ADDED TO YOUR NOTES.");
-    }
-
-    private void closeDialog() {
-        showDialog=false;talkingTo=null;dialogChoice=-1;
+    private void switchLocation(int target) {
+        location=target;
+        cars.clear();
+        moveX=moveY=0;
+        mapOpen=false;
+        showDialog=false;
+        choicePanel=false;
+        if(location==1) {
+            worldW=1100;worldH=1000;px=180;py=850;
+            stationEnteredAt=System.currentTimeMillis();
+            trainArrived=false;
+            notice("THE STATION IS ALMOST EMPTY. THE WHITE ARROW POINTS TO THE PLATFORM.");
+        } else if(location==2) {
+            worldW=2700;worldH=2100;px=220;py=930;
+            ciroX=1960;ciroY=940;ciroPath=0;
+            ciroRevealed=false;ciroMet=false;cafeAccepted=false;ciroWalking=false;
+            notice("WESTRIDGE. FOLLOW THE PATH TOWARD MIRRORWATER POND.");
+        } else if(location==3) {
+            cafeInside=true;
+            cafeStage=0;
+            playerDrink=-1;
+            notice("THE BLUE LANTERN. WARM LIGHT, QUIET MUSIC, AND PEOPLE TALKING.");
+        }
+        fadeAlpha=255;
     }
 
     private void beginTransition(int target) {
         transitionTo=target;
         fadeAlpha=1;
         moveX=moveY=0;
-        closeDialog();
-    }
-
-    private void switchArea(int target) {
-        area=target;
-        areaStartedAt=System.currentTimeMillis();
-        cars.clear();
-        if(area==1) {
-            worldW=1200;worldH=1000;px=180;py=500;
-            npcs.clear();
-            addNpc("STATION KEEPER",360,245,0xffb7a3c8,0,"quiet",1);
-            trainArrived=false;
-            notice("YOU HEAR A TRAIN SOMEWHERE UNDER THE PLATFORM.");
-        } else if(area==2) {
-            worldW=3600;worldH=3000;px=350;py=1650;
-            addFarNpcs();
-            notice("NORTH CROSSING. A DIFFERENT TOWN, DIFFERENT STORIES.");
-        }
-        fadeAlpha=255;
+        showDialog=false;
+        choicePanel=false;
     }
 
     private void notice(String message) {
-        noticeText=message;showNotice=true;noticeUntil=System.currentTimeMillis()+3600;
+        noticeText=message;showNotice=true;noticeUntil=System.currentTimeMillis()+3300;
     }
 
-    private String formatTime(long ms) {
-        long sec=ms/1000;
-        return String.format(java.util.Locale.US,"%02d:%02d",sec/60,sec%60);
+    private void updateNpc(Npc n) { n.update(); }
+
+    private void drawCafeChoice(Canvas c) {
+        rect(c,12,560,348,785,0xf20c1516);
+        textLeft(c,"CIRO",28,588,9,0xffffe4c4,true);
+        wrap(c,"“Would you like to get to know each other a little better? We could go to the café nearby.”",28,615,300,15,Color.WHITE);
+        button(c,"YES, LET'S GO",25,700,170,750,true);
+        button(c,"NO, MAYBE LATER",185,700,335,750,false);
     }
 
-    private String actionLabelFallback() { return "TALK"; }
-
-    private void updateJoystick(float x,float y) {
-        float dx=x-80,dy=y-700,d=(float)Math.sqrt(dx*dx+dy*dy);
-        float divisor=Math.max(1,Math.min(48,d));
-        moveX=dx/divisor;moveY=dy/divisor;
+    private void drawCafeOrder() {
+        // Intentionally empty: the café's ordering choices are drawn in drawCafeScene.
     }
 
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        float x=e.getX()/scale,y=e.getY()/scale;
-        int action=e.getActionMasked();
-        if(screen==0) return true;
-        if(screen==1 && action==MotionEvent.ACTION_UP) {
-            if(y>385&&y<455) {
-                screen=2;area=0;worldW=4400;worldH=3400;px=1900;py=1500;
-                startedAt=System.currentTimeMillis();areaStartedAt=startedAt;
-                nextCarAt=startedAt+5000;clueCount=0;clueFound=new boolean[6];
-            } else if(y>465&&y<530) screen=3;
-            else if(y>535&&y<605) screen=4;
-            invalidate();return true;
-        }
-        if((screen==3||screen==4)&&action==MotionEvent.ACTION_UP) {
-            if(y>630) screen=1;
-            else if(screen==3&&x>205&&y>290&&y<360) sound=!sound;
-            invalidate();return true;
-        }
-        if(screen!=2) return true;
-        if(showDialog) {
-            if(action==MotionEvent.ACTION_UP) {
-                if(y>=630&&y<675) chooseTopic(0);
-                else if(y>=675&&y<718) chooseTopic(1);
-                else if(y>=718) closeDialog();
-                invalidate();
-            }
-            return true;
-        }
-        if(endingShown) return true;
-        if(action==MotionEvent.ACTION_DOWN) {
-            if(x<155&&y>625) {joystickTouch=true;updateJoystick(x,y);}
-            return true;
-        }
-        if(action==MotionEvent.ACTION_MOVE) {
-            if(joystickTouch) updateJoystick(x,y);
-            return true;
-        }
-        if(action==MotionEvent.ACTION_UP) {
-            if(joystickTouch) {joystickTouch=false;moveX=0;moveY=0;}
-            else if(x>225&&y>650) startTalk();
-            invalidate();return true;
-        }
-        return true;
+    private void drawWorldBorder(Canvas c,float w,float h) {
+        rect(c,0,0,w,10,0xff4a5548);rect(c,0,h-10,w,h,0xff4a5548);
+        rect(c,0,0,10,h,0xff4a5548);rect(c,w-10,0,w,h,0xff4a5548);
     }
 
-    private void worldBorder(Canvas c,float w,float h) {
-        rect(c,0,0,w,18,0xff414949);rect(c,0,h-18,w,h,0xff414949);
-        rect(c,0,0,18,h,0xff414949);rect(c,w-18,0,w,h,0xff414949);
-    }
+    private void worldBorder(Canvas c,float w,float h) { drawWorldBorder(c,w,h); }
 
     private void button(Canvas c,String s,float l,float t,float r,float b,boolean primary) {
-        rect(c,l,t,r,b,primary?0xffd6ddd8:0xff343c3d);
-        rect(c,l,t,r,t+3,primary?0xfff1f3ee:0xff697271);
-        text(c,s,(l+r)/2,(t+b)/2+4,10,primary?0xff1a2020:Color.WHITE,true);
+        rect(c,l,t,r,b,primary?0xffe6c45f:0xff354746);
+        rect(c,l,t,r,t+3,primary?0xffffe6a3:0xff68827a);
+        text(c,s,(l+r)/2,(t+b)/2+4,9,primary?0xff283431:0xfffff1d8,true);
+    }
+
+    private void title(Canvas c,String s) {
+        text(c,s,180,185,22,0xffffedcf,true);
+        rect(c,70,205,290,208,0xffd5b66d);
     }
 
     private void rect(Canvas c,float l,float t,float r,float b,int color) {
         p.setColor(color);p.setStyle(Paint.Style.FILL);p.setAntiAlias(false);c.drawRect(l,t,r,b,p);
     }
+
+    private Paint palette(int color) { p.setColor(color);p.setStyle(Paint.Style.FILL);return p; }
 
     private void text(Canvas c,String s,float x,float y,float size,int color,boolean bold) {
         p.setColor(color);p.setTextSize(size);p.setTypeface(Typeface.create("monospace",bold?Typeface.BOLD:Typeface.NORMAL));
@@ -720,12 +1066,150 @@ public class GameView extends View {
     private void wrap(Canvas c,String s,float x,float y,float max,float line,int color) {
         p.setTextSize(10);p.setTypeface(Typeface.create("monospace",Typeface.NORMAL));p.setAntiAlias(false);
         String[] words=s.split(" ");String row="";float yy=y;
-        for(String w:words) {
-            String test=row.isEmpty()?w:row+" "+w;
-            if(p.measureText(test)>max) {textLeft(c,row,x,yy,10,color,false);row=w;yy+=line;}
+        for(String word:words) {
+            String test=row.isEmpty()?word:row+" "+word;
+            if(p.measureText(test)>max) {textLeft(c,row,x,yy,10,color,false);row=word;yy+=line;}
             else row=test;
         }
         if(!row.isEmpty()) textLeft(c,row,x,yy,10,color,false);
+    }
+
+    private void drawWorldArrow(Canvas c,float tx,float ty) {
+        float angle=(float)Math.atan2(ty-py,tx-px);
+        float ax=px+(float)Math.cos(angle)*54,ay=py+(float)Math.sin(angle)*54;
+        p.setColor(Color.WHITE);p.setStyle(Paint.Style.FILL);
+        android.graphics.Path path=new android.graphics.Path();
+        path.moveTo(ax+(float)Math.cos(angle)*15,ay+(float)Math.sin(angle)*15);
+        path.lineTo(ax+(float)Math.cos(angle+2.5f)*11,ay+(float)Math.sin(angle+2.5f)*11);
+        path.lineTo(ax+(float)Math.cos(angle-2.5f)*11,ay+(float)Math.sin(angle-2.5f)*11);
+        path.close();c.drawPath(path,p);
+    }
+
+    private void drawCompass(Canvas c,float tx,float ty) {
+        float angle=(float)Math.atan2(ty-py,tx-px),cx=180,cy=90;
+        p.setColor(Color.WHITE);p.setStyle(Paint.Style.FILL);
+        android.graphics.Path path=new android.graphics.Path();
+        path.moveTo(cx+(float)Math.cos(angle)*12,cy+(float)Math.sin(angle)*12);
+        path.lineTo(cx+(float)Math.cos(angle+2.5f)*9,cy+(float)Math.sin(angle+2.5f)*9);
+        path.lineTo(cx+(float)Math.cos(angle-2.5f)*9,cy+(float)Math.sin(angle-2.5f)*9);
+        path.close();c.drawPath(path,p);
+    }
+
+    private void drawWorldHud(Canvas c) {
+        // HUD is painted after the world, so its controls stay fixed on screen.
+    }
+
+    private void drawDialog(Canvas c) {
+        if(location==0 && talkingTo!=null) {
+            rect(c,10,500,350,786,0xf20c1518);
+            rect(c,10,500,350,504,0xffe4c56f);
+            textLeft(c,"???",27,528,10,0xffffe5c4,true);
+            wrap(c,talkingTo.line,27,557,306,15,0xfff3f0e5);
+            wrap(c,"The resident glances toward the old railway, then looks away.",27,640,306,14,0xffc2d0c8);
+            button(c,"THANKS",245,735,333,770,true);
+        } else if(location==2 && talkingTo==null && showDialog) {
+            rect(c,10,500,350,786,0xf20c1518);
+            rect(c,10,500,350,504,0xffe4c56f);
+            textLeft(c,dialogName,27,528,10,0xffffe5c4,true);
+            if(noCafeBranch) {
+                wrap(c,activeLines[dialogIndex],27,557,306,16,0xfff3f0e5);
+                button(c,dialogIndex<activeLines.length-1?"CONTINUE":"END SCENE",235,735,333,770,true);
+            } else {
+                wrap(c,activeLines[dialogIndex],27,557,306,16,0xfff3f0e5);
+                button(c,dialogIndex<activeLines.length-1?"CONTINUE":"CONTINUE",235,735,333,770,true);
+            }
+        }
+    }
+
+    private void drawWorldHudUnused(Canvas c) {}
+
+    private void drawTownHudUnused(Canvas c) {}
+
+    private void drawCafeSceneUnused(Canvas c) {}
+
+    private void updateJoystick(float x,float y) {
+        float dx=x-80,dy=y-700,d=(float)Math.sqrt(dx*dx+dy*dy);
+        float divisor=Math.max(1,Math.min(48,d));
+        moveX=dx/divisor;moveY=dy/divisor;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        float x=e.getX()/scale,y=e.getY()/scale;
+        int action=e.getActionMasked();
+        if(screen==0) return true;
+        if(action==MotionEvent.ACTION_UP && screen==1) {
+            if(y>385&&y<455) startStory();
+            else if(y>465&&y<530) screen=3;
+            else if(y>535&&y<605) screen=4;
+            invalidate();return true;
+        }
+        if(screen==5 && action==MotionEvent.ACTION_UP) {
+            if(y>650) {
+                if(introPage<2) introPage++;
+                else beginGame();
+            }
+            invalidate();return true;
+        }
+        if((screen==3||screen==4)&&action==MotionEvent.ACTION_UP) {
+            if(y>630) screen=1;
+            else if(screen==3&&x>205&&y>290&&y<360) sound=!sound;
+            invalidate();return true;
+        }
+        if(screen!=2) return true;
+        if(mapOpen) {
+            if(action==MotionEvent.ACTION_UP && x<65 && y<125) mapOpen=false;
+            invalidate();return true;
+        }
+        if(action==MotionEvent.ACTION_UP && x<60 && y>60 && y<120) {
+            mapOpen=true;moveX=moveY=0;invalidate();return true;
+        }
+        if(choicePanel) {
+            if(action==MotionEvent.ACTION_UP && y>680) {
+                chooseCafe(x<180);
+                invalidate();
+            }
+            return true;
+        }
+        if(showDialog) {
+            if(action==MotionEvent.ACTION_UP) {
+                if(location==0 && talkingTo!=null) {showDialog=false;talkingTo=null;}
+                else if(location==2 && talkingTo==null) {
+                    if(noCafeBranch) advanceNoCafe();
+                    else advanceCiroDialog();
+                }
+                invalidate();
+            }
+            return true;
+        }
+        if(endingShown) return true;
+        if(location==3) {
+            if(action==MotionEvent.ACTION_UP) {
+                if(cafeStage==0 && y>700) cafeStage=1;
+                else if(cafeStage==1 && y>690) {
+                    if(x<125) playerDrink=0;
+                    else if(x<235) playerDrink=1;
+                    else playerDrink=2;
+                    cafeOrderChosen=true;cafeStage=2;
+                } else if(cafeStage==2 && y>700) cafeStage=3;
+                else if(cafeStage>=3 && y>700) endingShown=true;
+                invalidate();
+            }
+            return true;
+        }
+        if(action==MotionEvent.ACTION_DOWN) {
+            if(x<155&&y>625) {joystickTouch=true;updateJoystick(x,y);}
+            return true;
+        }
+        if(action==MotionEvent.ACTION_MOVE) {
+            if(joystickTouch) updateJoystick(x,y);
+            return true;
+        }
+        if(action==MotionEvent.ACTION_UP) {
+            if(joystickTouch) {joystickTouch=false;moveX=0;moveY=0;}
+            else if(x>225&&y>650) startAction();
+            invalidate();return true;
+        }
+        return true;
     }
 
     private float distance(float ax,float ay,float bx,float by) {
@@ -738,40 +1222,18 @@ public class GameView extends View {
     }
 
     private class Npc {
-        String name,type;float x,y,speed,targetX,targetY,homeX,homeY;int color,homeArea;
-        boolean met=false;int pause=0;
-        Npc(String n,float xx,float yy,int co,float sp,String ty,int a) {
-            name=n;x=xx;y=yy;homeX=xx;homeY=yy;color=co;speed=sp;type=ty;homeArea=a;newTarget();
-        }
-        void newTarget() {
-            float radius=type.equals("restless")?125:85;
-            for(int attempt=0;attempt<24;attempt++) {
-                float tx=homeX+random.nextInt((int)(radius*2+1))-radius;
-                float ty=homeY+random.nextInt((int)(radius*2+1))-radius;
-                if(!blocked(tx,ty)&&distance(tx,ty,homeX,homeY)<radius+15) {
-                    targetX=tx;targetY=ty;pause=90+random.nextInt(240);return;
-                }
+        float x,y;int color;String line;boolean met=false,talkingBubble=false;
+        float homeX,homeY;int idle=0;
+        Npc(float xx,float yy,int co,String l){x=xx;y=yy;homeX=xx;homeY=yy;color=co;line=l;idle=(int)(Math.random()*180);}
+        void update() {
+            idle++;
+            talkingBubble=(idle%260)<95;
+            // Small, slow idle shifts remain within the reserved sidewalk spot.
+            if(idle%480==0) {
+                float nx=homeX+(float)(Math.random()*24-12);
+                float ny=homeY+(float)(Math.random()*16-8);
+                if(!blocked(nx,ny)) {x=nx;y=ny;}
             }
-            targetX=homeX;targetY=homeY;pause=120;
-        }
-        void update(ArrayList<Npc> all,float w,float h) {
-            if(speed<=0) return;
-            if(pause>0) {pause--;return;}
-            float dx=targetX-x,dy=targetY-y,d=(float)Math.sqrt(dx*dx+dy*dy);
-            if(d<7) {newTarget();return;}
-            float vx=dx/Math.max(1,d),vy=dy/Math.max(1,d);
-            for(Npc other:all) if(other!=this) {
-                float ox=x-other.x,oy=y-other.y,od=(float)Math.sqrt(ox*ox+oy*oy);
-                if(od<48&&od>0) {vx+=ox/od*0.65f;vy+=oy/od*0.65f;}
-            }
-            float vl=(float)Math.sqrt(vx*vx+vy*vy);vx/=Math.max(1,vl);vy/=Math.max(1,vl);
-            float pace=speed/45f;
-            float nx=x+vx*pace,ny=y+vy*pace;
-            if(distance(nx,ny,homeX,homeY)>150||blocked(nx,ny)||nx<40||ny<40||nx>w-40||ny>h-40) {
-                newTarget();return;
-            }
-            x=nx;y=ny;
-            if(random.nextInt(1600)==0) newTarget();
         }
     }
 }
