@@ -56,9 +56,9 @@ public class GameView extends View {
 
     // Deliberately authored tree positions: parks, gardens and the forest edge only.
     private final float[][] townTrees = {
-        {1160,660},{1240,660},{1320,660},{1160,760},{1240,760},{1320,760},
-        {1160,860},{1240,860},{1320,860},
-        {1880,650},{1980,650},{2080,650},{1880,760},{1980,760},{2080,760},
+        {1160,660},{1320,660},{1160,760},{1320,760},
+        {1160,860},{1320,860},
+        {1880,650},{1980,650},{2080,650},{1880,760},{2080,760},
         {1880,870},{1980,870},{2080,870},
         {1160,1810},{1240,1810},{1320,1810},{1160,1910},{1240,1910},{1320,1910},
         {2960,650},{3060,650},{3120,650},{2960,760},{3060,760},{3120,760},
@@ -179,7 +179,7 @@ public class GameView extends View {
     private void drawMore(Canvas c) {
         title(c,"ABOUT THIS STORY");
         wrap(c,"Greywick is full of rumours about a strange, not-quite-human figure. Some people whisper the word vampire. Others laugh at the idea.",38,285,284,15,0xffe7e6d9);
-        wrap(c,"Ask the residents what they know, find the old station, and follow the story beyond the tracks. Alex is your character. Ciro is waiting somewhere near Mirrorwater.",38,395,284,15,0xffe7e6d9);
+        wrap(c,"Ask the residents what they know, find the old station, and follow the story beyond the tracks. You are an ordinary visitor, and Ciro is waiting somewhere near Mirrorwater.",38,395,284,15,0xffe7e6d9);
         button(c,"BACK",92,650,268,705,false);
     }
 
@@ -198,7 +198,7 @@ public class GameView extends View {
             wrap(c,"But then someone mentions a white flash over a pond beyond the railway, bright enough to turn the whole shore silver.",38,470,284,17,0xffe8d8bf);
         } else {
             wrap(c,"The rumour has a direction now, and a name: Mirrorwater, somewhere beyond the old station, on the line to Westridge.",38,205,284,18,0xfff1eee4);
-            wrap(c,"You are Alex, and you have decided to find out what really happened. The residents might know more than they admit.",38,350,284,18,0xffc6d6d0);
+            wrap(c,"You are a curious visitor with no connection to the rumour, at least not yet. You decide to find out what really happened, even if the residents know more than they admit.",38,350,284,18,0xffc6d6d0);
             text(c,"YOUR STORY BEGINS IN GREYWICK.",180,555,9,0xffe6c66e,true);
         }
         button(c,introPage<2 ? "CONTINUE  >" : "ENTER GREYWICK",68,680,292,738,true);
@@ -248,7 +248,7 @@ public class GameView extends View {
         if (endingShown) {
             rect(c,20,245,340,550,0xf20b1215);
             text(c,"A NEW FRIEND",180,290,18,0xffffe8c7,true);
-            wrap(c,"The rumours brought Alex to Mirrorwater, but the person waiting there turned out to be much more interesting than the story itself. And this is only the beginning.",43,340,274,17,Color.WHITE);
+            wrap(c,"You came to Mirrorwater chasing a rumour, and left with a new friend. Ciro knows more than he admitted, though, and somewhere beyond the pond a white-haired stranger is still waiting for him. The mystery is far from over.",43,340,274,17,Color.WHITE);
             text(c,"TO BE CONTINUED...",180,495,9,0xffe6c66e,true);
         }
     }
@@ -259,7 +259,7 @@ public class GameView extends View {
         drawTownMap(c);
         for (Car car : cars) drawCar(c,car);
         for (Npc n : crowd) drawTownNpc(c,n);
-        drawAlex(c,px,py);
+        drawPlayer(c,px,py);
         drawWorldArrow(c,stationDoorX(),stationDoorY());
         c.restore();
     }
@@ -330,39 +330,64 @@ public class GameView extends View {
     }
 
     private void drawHouse(Canvas c,float l,float t,float r,float b) {
-        int[] walls={0xffd7b68a,0xffc5c6a0,0xffd8a58d,0xffb9c9b5,0xffd7c7a2};
-        int shade=walls[((int)(l+t)/10)%walls.length];
-        rect(c,l-7,t-7,r+7,b+7,0xff6a6252);
-        rect(c,l,t,r,b,shade);
-        rect(c,l+8,t+8,r-8,t+27,0xffefe0bd);
-        rect(c,l+12,t+31,r-12,b-12,shade);
-        for(float x=l+35;x<r-18;x+=70) {
-            rect(c,x,t+68,x+25,t+104,0xff5d7d82);
-            rect(c,x+3,t+72,x+22,t+100,0xff9fc2bd);
-            rect(c,x,t+150,x+25,t+184,0xff5d7d82);
+        int[] walls={0xffd8b98f,0xffc5c9a8,0xffd9a994,0xffb8c9bb,0xffe0cda9,0xffc9b3a5};
+        int[] roofs={0xff8a4f45,0xff66504b,0xff7c5940,0xff596c68,0xff9a5d4d,0xff665b78};
+        int seed=Math.abs(((int)l*31+(int)t*17)/10);
+        int wall=walls[seed%walls.length], roof=roofs[(seed/3)%roofs.length];
+        float mid=(l+r)/2f, bodyTop=t+54;
+        rect(c,l-12,t+38,r+12,b+7,0xff647451);
+        rect(c,l-3,bodyTop+5,r+3,b+2,0xff665b4d);
+        rect(c,l,bodyTop,r,b-5,wall);
+        rect(c,l+8,bodyTop+8,r-8,bodyTop+17,0xfff0dfc0);
+        android.graphics.Path roofShape=new android.graphics.Path();
+        roofShape.moveTo(l-16,bodyTop+8);roofShape.lineTo(mid,t-5);
+        roofShape.lineTo(r+16,bodyTop+8);roofShape.close();
+        p.setColor(roof);p.setStyle(Paint.Style.FILL);c.drawPath(roofShape,p);
+        rect(c,l-15,bodyTop+5,r+15,bodyTop+14,0xff493d38);
+        rect(c,mid-10,t+20,mid+10,t+43,0xff594c43);
+        rect(c,mid-7,t+23,mid+7,t+40,0xffa9c7bd);
+        rect(c,mid-1,t+23,mid+1,t+40,0xffe5dfc8);
+        int windows=(r-l)>275?3:2;
+        for(int i=0;i<windows;i++) {
+            float wx=l+((i+1f)/(windows+1f))*(r-l);
+            rect(c,wx-17,bodyTop+48,wx+17,bodyTop+100,0xff574c43);
+            rect(c,wx-13,bodyTop+52,wx+13,bodyTop+95,0xff9fc3c0);
+            rect(c,wx-1,bodyTop+52,wx+1,bodyTop+95,0xffe5dfc8);
+            rect(c,wx-14,bodyTop+72,wx+14,bodyTop+74,0xffe5dfc8);
+            rect(c,wx-19,bodyTop+100,wx+19,bodyTop+105,0xffeee0c4);
         }
-        rect(c,(l+r)/2-18,b-62,(l+r)/2+18,b-12,0xff745344);
-        rect(c,(l+r)/2-10,b-48,(l+r)/2+10,b-13,0xffb88b68);
-        rect(c,l-10,t-10,r+10,t+18,0xff874e48);
-        rect(c,l+15,t-25,r-15,t-10,0xffa76553);
-        rect(c,l+22,t-28,r-22,t-20,0xffd5a77d);
+        rect(c,mid-21,b-91,mid+21,b-4,0xff584338);
+        rect(c,mid-16,b-86,mid+16,b-8,0xff9a7253);
+        rect(c,mid+8,b-49,mid+12,b-45,0xffffd78b);
+        rect(c,mid-27,b-4,mid+27,b+3,0xffd0bea0);
+        rect(c,mid-5,b+3,mid+5,b+27,0xffc8b997);
+        if(seed%3==0) {
+            rect(c,r-48,t+3,r-28,t+49,0xff765448);
+            rect(c,r-52,t,r-24,t+7,0xff51443d);
+        }
     }
 
     private void drawStreetFurniture(Canvas c) {
-        for(int x=220;x<2850;x+=360) {
-            rect(c,x,600,x+7,650,0xff4a4b43);
-            rect(c,x-10,595,x+17,603,0xffffdf91);
-            rect(c,x,1740,x+7,1790,0xff4a4b43);
-            rect(c,x-10,1735,x+17,1743,0xffffdf91);
-        }
-        // Benches on the square and beach promenade.
-        drawBench(c,1180,835); drawBench(c,2010,850); drawBench(c,780,2420);
-        // Flower beds are decorative and never cover a road or building.
+        int[][] lamps={{360,575},{790,575},{1200,575},{1900,575},{2600,575},
+                       {360,1150},{790,1150},{1200,1150},{1900,1150},{2600,1150},
+                       {360,1710},{790,1710},{1200,1710},{1900,1710},{2600,1710}};
+        for(int[] lamp:lamps) drawStreetLamp(c,lamp[0],lamp[1]);
+        drawBench(c,1240,760);
+        drawBench(c,1980,760);
+        drawBench(c,780,2420);
         for(int x=160;x<600;x+=85) {
             c.drawCircle(x,385,5,palette(0xffe8a4a0));
             c.drawCircle(x+13,388,4,palette(0xffffd477));
             c.drawCircle(x+26,384,4,palette(0xffd7a9df));
         }
+    }
+
+    private void drawStreetLamp(Canvas c,float x,float y) {
+        rect(c,x-2,y-25,x+2,y,0xff4b4d45);
+        rect(c,x-8,y-28,x+8,y-23,0xff343b38);
+        rect(c,x-7,y-38,x+7,y-28,0xffe5c779);
+        rect(c,x-10,y-40,x+10,y-37,0xff4c4a40);
+        rect(c,x-3,y-3,x+3,y+2,0xff343b38);
     }
 
     private void drawStationExterior(Canvas c) {
@@ -417,7 +442,7 @@ public class GameView extends View {
         drawPerson(c,330,330,0xff8f817e,false);
         speechBubble(c,350,292,"No timetable...");
         drawWorldArrow(c,trainX(),trainY());
-        drawAlex(c,px,py);
+        drawPlayer(c,px,py);
         worldBorder(c,1100,1000);
         c.restore();
     }
@@ -487,7 +512,7 @@ public class GameView extends View {
         }
         if(cafeAccepted || noCafeBranch) drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
         else if(!ciroMet) drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
-        drawAlex(c,px,py);
+        drawPlayer(c,px,py);
         drawBench(c,1600,1450);
         worldBorder(c,2700,2100);
         c.restore();
@@ -533,17 +558,17 @@ public class GameView extends View {
         rect(c,130,180,230,195,0xffd4b68a);
         drawPerson(c,180,205,0xffd6a06d,false);
         text(c,"BAR",180,158,7,0xffffe9c7,true);
-        // Once the order is chosen, Alex and Ciro sit together at a small table.
+        // Once the order is chosen, the visitor and Ciro sit together at a small table.
         if(cafeStage>=2) {
             drawBench(c,185,535);
             rect(c,112,478,255,490,0xff815b40);
             rect(c,120,490,247,496,0xffc28c5e);
             rect(c,125,496,132,540,0xff5d4535);
             rect(c,235,496,242,540,0xff5d4535);
-            drawAlex(c,150,465);
+            drawPlayer(c,150,465);
             drawCiro(c,220,465);
         } else {
-            drawAlex(c,145,520);
+            drawPlayer(c,145,520);
             drawCiro(c,220,520);
         }
         if(cafeStage<2) {
@@ -561,12 +586,12 @@ public class GameView extends View {
         } else if(cafeStage==2) {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"“So, Alex,” Ciro says, settling into his chair with his espresso macchiato, “and your "+drinkName()+"? What made you come all the way to Greywick? Was it really only the rumour?”",28,615,300,14,Color.WHITE);
+            wrap(c,"“So, what brought you all the way to Greywick?” Ciro asks, settling into his chair with his espresso macchiato. “Was it really only the rumour?”",28,615,300,14,Color.WHITE);
             button(c,"TELL HIM ABOUT THE RUMOUR",25,720,335,760,true);
         } else {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"The conversation drifts from Greywick to music, old stories, and the strange things people believe when they cannot explain something. Ciro is easy to talk to, but every now and then his answers leave you with another question.",28,615,300,14,Color.WHITE);
+            wrap(c,"The conversation drifts from Greywick to music, old stories, and the strange things people believe when they cannot explain something. Ciro is easy to talk to, but every now and then his answers leave you with another question. When you finally part ways, he waits until you are out of sight, then quietly says, “They are asking about you again, Alex. Don't worry, I won't let them find you.”",28,615,300,14,Color.WHITE);
             button(c,"CONTINUE",245,735,333,770,true);
         }
     }
@@ -715,19 +740,19 @@ public class GameView extends View {
         rect(c,x-7,y-17,x+6,y-13,0xff443a35);
     }
 
-    private void drawAlex(Canvas c,float x,float y) {
-        // Alex: black coat, very pale face, long white hair, red eyes and dark brows.
-        rect(c,x-9,y-12,x+9,y+10,0xff17191d);
-        rect(c,x-6,y-18,x+6,y-7,0xffeee5d9);
-        rect(c,x-8,y-22,x+8,y-14,0xffe8e4dc);
-        rect(c,x-10,y-17,x-6,y+12,0xffe8e4dc);
-        rect(c,x+6,y-17,x+10,y+12,0xffe8e4dc);
-        rect(c,x-5,y-15,x-1,y-14,0xff252126);
-        rect(c,x+2,y-15,x+6,y-14,0xff252126);
-        rect(c,x-4,y-11,x-2,y-9,0xffb52f3a);
-        rect(c,x+2,y-11,x+4,y-9,0xffb52f3a);
-        rect(c,x-7,y+10,x-2,y+16,0xff151619);
-        rect(c,x+2,y+10,x+7,y+16,0xff151619);
+    private void drawPlayer(Canvas c,float x,float y) {
+        // An ordinary, unnamed visitor is the playable character, not Alex.
+        rect(c,x-9,y-12,x+9,y+10,0xff344a55);
+        rect(c,x-6,y-18,x+6,y-7,0xffd2a27e);
+        rect(c,x-8,y-22,x+8,y-14,0xff5a4438);
+        rect(c,x-10,y-17,x-6,y+8,0xff4a382f);
+        rect(c,x+6,y-17,x+10,y+8,0xff4a382f);
+        rect(c,x-4,y-11,x-2,y-10,0xff29231f);
+        rect(c,x+2,y-11,x+4,y-10,0xff29231f);
+        rect(c,x-7,y+10,x-2,y+16,0xff292c30);
+        rect(c,x+2,y+10,x+7,y+16,0xff292c30);
+        rect(c,x-13,y-8,x-9,y+5,0xffd2a27e);
+        rect(c,x+9,y-8,x+13,y+5,0xffd2a27e);
     }
 
     private void drawCiro(Canvas c,float x,float y) {
@@ -794,12 +819,12 @@ public class GameView extends View {
 
     private void updateWorld() {
         long now=System.currentTimeMillis();
-        if(fadeAlpha>0) {
-            fadeAlpha=Math.min(255,fadeAlpha+24);
-            if(fadeAlpha>=255 && transitionTo>=0) {
-                switchLocation(transitionTo);
-                transitionTo=-1;
-            } else if(transitionTo<0) fadeAlpha=Math.max(0,fadeAlpha-20);
+        // Change scenes directly; a full-screen fade could remain black if Android pauses the view.
+        if(transitionTo>=0) {
+            int target=transitionTo;
+            transitionTo=-1;
+            fadeAlpha=0;
+            switchLocation(target);
         }
         if(showNotice && now>noticeUntil) showNotice=false;
         if(screen!=2 || mapOpen) return;
@@ -954,8 +979,9 @@ public class GameView extends View {
             "The man by the water turns when he notices you. For a moment, he studies your face as if he is trying to place you.",
             "“You came all this way for the light?” he asks. His voice is calm, almost amused. “People in Greywick do love a mystery.”",
             "You mention the rumours, the stories about something that is not human, and the people who keep calling it a vampire.",
-            "He looks toward the pond. “I heard those stories too. I don't believe them. People see something they cannot explain and immediately invent a monster.”",
-            "A quiet pause follows. The water shifts behind him, catching the late light. He seems perfectly ordinary, and yet something about him feels difficult to read.",
+            "He looks toward the pond. “I heard those stories too. I don't believe them. People see something they cannot explain and immediately invent a monster.” His answer comes a little too quickly.",
+            "You ask whether he has seen the strange figure himself. Ciro gives a small, dismissive shrug. “No. And honestly, people should stop searching. Whoever it is deserves to be left alone.”",
+            "For a brief moment, his expression softens as he glances toward the trees, almost as if he is thinking of someone. Then the look is gone.",
             "“I suppose we should start with names,” he says. “I'm Ciro.”"
         };
         dialogIndex=0;
@@ -1029,12 +1055,12 @@ public class GameView extends View {
             playerDrink=-1;
             notice("THE BLUE LANTERN. WARM LIGHT, QUIET MUSIC, AND PEOPLE TALKING.");
         }
-        fadeAlpha=255;
+        fadeAlpha=0;
     }
 
     private void beginTransition(int target) {
         transitionTo=target;
-        fadeAlpha=1;
+        fadeAlpha=0;
         moveX=moveY=0;
         showDialog=false;
         choicePanel=false;
