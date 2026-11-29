@@ -51,7 +51,7 @@ public class GameView extends View {
     };
     private final float[][] pondBuildings = {
         {350,160,650,430},{760,160,1050,430},{350,1450,650,1710},
-        {770,1450,1080,1710},{2300,1320,2520,1650}
+        {770,1450,1080,1710}
     };
 
     // Deliberately authored tree positions: parks, gardens and the forest edge only.
@@ -61,15 +61,15 @@ public class GameView extends View {
         {1880,650},{1980,650},{2080,650},{1880,760},{1980,760},{2080,760},
         {1880,870},{1980,870},{2080,870},
         {1160,1810},{1240,1810},{1320,1810},{1160,1910},{1240,1910},{1320,1910},
-        {2860,650},{2960,650},{3060,650},{2860,760},{2960,760},{3060,760},
-        {2860,1880},{2960,1880},{3060,1880},{2860,1980},{2960,1980},{3060,1980}
+        {2960,650},{3060,650},{3120,650},{2960,760},{3060,760},{3120,760},
+        {2960,900},{3060,900},{2960,1830},{3060,1830},{2960,1880},{3060,1880},{2960,1980},{3060,1980}
     };
     private final float[][] pondTrees = {
         {850,650},{950,590},{1060,640},{1160,570},{1260,640},{1360,570},
-        {1470,640},{1570,570},{1680,650},{1770,740},
+        {1470,640},{1570,570},{1680,650},
         {1600,1570},{1450,1500},{1320,1580},{1180,1500},{1050,1580},
         {650,1050},{760,1160},{850,1260},{980,1180},{1120,1270},{1280,1180},
-        {1430,1280},{1560,1170},{1710,1270},{1850,1160}
+        {1430,1280},{1560,1170},{1710,1270}
     };
 
     public GameView(Context context) {
@@ -325,12 +325,7 @@ public class GameView extends View {
         rect(c,2880,1260,3160,1440,0xffc5bca3);
         rect(c,2910,1290,3160,1410,0xff515b5c);
         for(int y=1300;y<1400;y+=45) rect(c,2980,y,3020,y+5,0xffe8d8a4);
-        for(int x=3000;x<3130;x+=48) {
-            if(x<3060) continue;
-            drawTree(c,x,900);
-            drawTree(c,x,1830);
-        }
-        drawStationExterior(c);
+                drawStationExterior(c);
         worldBorder(c,worldW,worldH);
     }
 
@@ -421,7 +416,7 @@ public class GameView extends View {
         else text(c,"THE PLATFORM IS QUIET",550,510,9,0xff756b5a,false);
         drawPerson(c,330,330,0xff8f817e,false);
         speechBubble(c,350,292,"No timetable...");
-        drawWorldArrow(c,trainArrived?trainX():850,trainArrived?trainY():320);
+        drawWorldArrow(c,trainX(),trainY());
         drawAlex(c,px,py);
         worldBorder(c,1100,1000);
         c.restore();
