@@ -1,15 +1,23 @@
-# THE QUIET PLACE
+# Alex & Ciro: The White Light
 
-A small portrait-mode, top-down pixel mystery for Android.
+A portrait-mode, top-down pixel mystery for Android, starring Alex as the playable character and Ciro as a mysterious stranger.
 
-## Current demo
-- Loading screen, Play, Settings and More screens
-- Fixed-centre player camera: the world scrolls around the player
-- Virtual joystick and world boundaries
-- Wandering NPCs with different movement speeds and simple personalities
-- NPC spacing/avoidance so they step around each other
-- Short conversations and a three-person clue trail
-- No combat, levels, XP or RPG systems
+## Story and gameplay
+- A short opening story introduces the rumours spreading through Greywick about something that may not be human.
+- Explore a planned town map with coloured buildings, connected streets, sidewalks, parks, gardens, a beach, a forest edge and the old station.
+- Speak to twelve residents, all initially shown as `???`, and hear different opinions about the strange light and the vampire rumour.
+- Enter the old station, find the platform and board the train to Westridge.
+- Follow a white direction arrow through the second map to Mirrorwater Pond, where the only person waiting is also named `???`.
+- Get to know Ciro, choose whether to visit the Blue Lantern café, follow him there if you agree, choose your own drink, and share a longer conversation.
+- The café is a separate interior scene with customers, tables and speech bubbles.
+- Yellow `>` opens the full map; yellow `<` closes it.
+- No combat, XP or RPG leveling.
+
+## Controls
+- Drag the round joystick in the lower-left corner to walk.
+- Tap the action button near a person or landmark to interact.
+- Tap the dialogue panel to continue.
+- Tap the yellow map arrow in the upper-left corner to open or close the map.
 
 ## Build
 The GitHub Actions workflow **Build The Quiet Place APK** builds a debug APK on every push to `main`, and can also be started manually from the Actions tab.
@@ -17,11 +25,3 @@ The GitHub Actions workflow **Build The Quiet Place APK** builds a debug APK on 
 Artifact name: `The-Quiet-Place-debug`
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`
-
-## Controls
-- Drag the round joystick in the lower-left corner to walk
-- Tap **TALK** near a person to start a conversation
-- Tap the dialogue panel to continue
-
-## Mystery
-Welcome to Greywick. Nobody remembers arriving, the clocks disagree, and the old station seems to know more than the people do. Talk to Mara, Eli and the Station Keeper, then follow what they tell you.
