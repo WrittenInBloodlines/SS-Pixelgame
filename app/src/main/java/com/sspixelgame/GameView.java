@@ -506,50 +506,72 @@ public class GameView extends View {
     }
 
     private void drawStationExterior(Canvas c) {
-        // A broad, old-fashioned station building with a proper entrance canopy.
-        rect(c,3125,1135,3450,1580,0xff6e594b);
-        rect(c,3140,1150,3435,1565,0xffd9c8a7);
+        // A balanced, grander railway façade, centred on the main double entrance.
+        rect(c,3088,1135,3488,1590,0xff665348);
+        rect(c,3100,1148,3476,1578,0xffe1d0ae);
+        // Deep, symmetrical roof with layered eaves and a central gable.
         android.graphics.Path roof=new android.graphics.Path();
-        roof.moveTo(3115,1160);roof.lineTo(3288,1035);roof.lineTo(3460,1160);roof.close();
-        p.setColor(0xff594943);p.setStyle(Paint.Style.FILL);c.drawPath(roof,p);
-        rect(c,3125,1152,3450,1172,0xff3f3936);
-        rect(c,3160,1190,3415,1260,0xff62463d);
-        rect(c,3170,1200,3405,1250,0xff8a604a);
-        rect(c,3180,1208,3395,1242,0xffd8c6a4);
-        text(c,"GREYWICK STATION",3288,1232,11,0xff554137,true);
-        // Tall arched-looking windows, divided into small panes.
-        for(int x=3165;x<=3375;x+=105) {
-            rect(c,x,1290,x+66,1425,0xff51443d);
-            rect(c,x+6,1296,x+60,1419,0xff86aaa5);
-            rect(c,x+31,1296,x+35,1419,0xffe6d9bc);
-            rect(c,x+6,1355,x+60,1359,0xffe6d9bc);
-            rect(c,x-4,1425,x+70,1434,0xffb99c76);
+        roof.moveTo(3072,1162); roof.lineTo(3288,1008); roof.lineTo(3504,1162); roof.close();
+        p.setColor(0xff59443d); p.setStyle(Paint.Style.FILL); c.drawPath(roof,p);
+        rect(c,3082,1150,3494,1173,0xff3d3532);
+        rect(c,3094,1167,3482,1177,0xff8a6048);
+        // Roof seams and the centred round clock in the gable.
+        for(int x=3120;x<3470;x+=42) rect(c,x,1145,x+3,1164,0xff806052);
+        c.drawCircle(3288,1100,32,palette(0xff51433b));
+        c.drawCircle(3288,1100,26,palette(0xffeee3cb));
+        c.drawCircle(3288,1100,2,palette(0xff57483e));
+        rect(c,3286,1078,3290,1100,0xff55483e);
+        rect(c,3288,1098,3307,1101,0xff55483e);
+        // Tall entrance columns and matching pilasters frame the whole façade.
+        rect(c,3110,1180,3127,1578,0xffb49a77);
+        rect(c,3130,1180,3140,1578,0xfff0e2c6);
+        rect(c,3448,1180,3465,1578,0xffb49a77);
+        rect(c,3435,1180,3445,1578,0xfff0e2c6);
+        rect(c,3104,1174,3146,1190,0xff695043);
+        rect(c,3429,1174,3471,1190,0xff695043);
+        // Station name plaque, precisely centred above the doors.
+        rect(c,3185,1200,3391,1275,0xff5d4439);
+        rect(c,3193,1208,3383,1267,0xffd5bd91);
+        rect(c,3200,1215,3376,1260,0xfff0e2c4);
+        text(c,"GREYWICK STATION",3288,1244,12,0xff554137,true);
+        // Matching tall windows, each with a stone sill and divided glass panes.
+        int[] windowX={3150,3358};
+        for(int x:windowX) {
+            rect(c,x-5,1300,x+75,1438,0xff51443d);
+            rect(c,x,1305,x+70,1432,0xff83a8a2);
+            rect(c,x+5,1310,x+65,1364,0xffb8cbb9);
+            rect(c,x+5,1369,x+65,1427,0xff8ba9a1);
+            rect(c,x+34,1305,x+38,1432,0xffe8ddc6);
+            rect(c,x,1365,x+70,1369,0xffe8ddc6);
+            rect(c,x-9,1438,x+79,1448,0xffb99b76);
+            rect(c,x-13,1448,x+83,1454,0xff70513f);
         }
-        // Central double doors, canopy, brass trim and steps.
-        rect(c,3240,1430,3340,1565,0xff4b3b34);
-        rect(c,3248,1438,3290,1555,0xff8ba9a2);
-        rect(c,3292,1438,3332,1555,0xff8ba9a2);
-        rect(c,3290,1438,3293,1555,0xffd8c8a7);
-        rect(c,3278,1490,3283,1495,0xffffd77e);
-        rect(c,3298,1490,3303,1495,0xffffd77e);
-        rect(c,3215,1412,3365,1430,0xff6a4c40);
-        rect(c,3205,1402,3375,1414,0xffb18a5d);
-        rect(c,3218,1565,3362,1580,0xffc7b28d);
-        rect(c,3230,1580,3350,1590,0xff9f8c70);
-        // Clock, lamps, flower boxes and a proper paved approach.
-        c.drawCircle(3288,1130,26,palette(0xff51433b));
-        c.drawCircle(3288,1130,21,palette(0xffeadfc7));
-        rect(c,3286,1113,3290,1131,0xff55483e);
-        rect(c,3288,1129,3302,1132,0xff55483e);
-        drawStreetLamp(c,3135,1570);drawStreetLamp(c,3440,1570);
-        rect(c,3165,1440,3225,1450,0xff795941);
-        rect(c,3370,1440,3430,1450,0xff795941);
-        for(int x=3175;x<3220;x+=15) c.drawCircle(x,1438,5,palette(0xffd68e87));
-        for(int x=3380;x<3425;x+=15) c.drawCircle(x,1438,5,palette(0xffd68e87));
-        rect(c,3090,1625,3465,1698,0xffc8b994);
-        rect(c,3100,1634,3455,1689,0xffdfd0ad);
-        rect(c,3090,1660,3420,1695,0xffb7a58a);
-        text(c,"PLATFORM ENTRANCE",3280,1618,7,0xff6a5949,true);
+        // Central double doors, glass panels, brass handles and a broad canopy.
+        rect(c,3236,1290,3340,1565,0xff4b3b34);
+        rect(c,3244,1298,3285,1555,0xff789a95);
+        rect(c,3291,1298,3332,1555,0xff789a95);
+        rect(c,3286,1298,3290,1555,0xffe3d3b3);
+        rect(c,3250,1305,3279,1430,0xffb8cec1);
+        rect(c,3297,1305,3326,1430,0xffb8cec1);
+        rect(c,3250,1440,3279,1548,0xff8ca9a1);
+        rect(c,3297,1440,3326,1548,0xff8ca9a1);
+        rect(c,3278,1478,3283,1485,0xffffd77e);
+        rect(c,3293,1478,3298,1485,0xffffd77e);
+        rect(c,3215,1275,3361,1290,0xff6a4c40);
+        rect(c,3205,1265,3371,1278,0xffb18a5d);
+        rect(c,3220,1565,3356,1577,0xffc7b28d);
+        rect(c,3232,1577,3344,1588,0xff9f8c70);
+        // Matching wall lamps and flower boxes complete the front.
+        drawStreetLamp(c,3140,1548); drawStreetLamp(c,3436,1548);
+        rect(c,3150,1458,3224,1472,0xff795941);
+        rect(c,3352,1458,3426,1472,0xff795941);
+        for(int x=3158;x<3220;x+=15) c.drawCircle(x,1455,5,palette(0xffd68e87));
+        for(int x=3360;x<3422;x+=15) c.drawCircle(x,1455,5,palette(0xffd68e87));
+        // Wide, centred stone approach and a readable platform entrance marker.
+        rect(c,3078,1610,3498,1700,0xffb8a78b);
+        rect(c,3090,1618,3486,1692,0xffdfd0ad);
+        rect(c,3100,1658,3476,1665,0xffc3b28f);
+        text(c,"PLATFORM ENTRANCE",3288,1603,7,0xff6a5949,true);
     }
 
     private void drawTownNpc(Canvas c,Npc n) {
