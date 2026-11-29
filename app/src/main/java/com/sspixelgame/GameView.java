@@ -541,160 +541,313 @@ public class GameView extends View {
 
     private void drawPondScene(Canvas c) {
         float camX=px-180, camY=py-390;
-        c.save(); c.translate(-camX,-camY);
-        rect(c,0,0,2700,2100,0xff789a70);
-        // Soft meadow patches and small flower clusters make the second world feel lived-in.
-        for(int x=40;x<2650;x+=190) for(int y=80;y<2050;y+=210) {
-            rect(c,x+18,y+28,x+72,y+43,0xff82a77a);
-            rect(c,x+96,y+112,x+132,y+122,0xff6e936b);
-            c.drawCircle(x+42,y+75,4,palette(0xffe5b7a1));
-            c.drawCircle(x+51,y+78,3,palette(0xfff1d17f));
-            c.drawCircle(x+61,y+73,3,palette(0xffd7b4d7));
+        c.save();c.translate(-camX,-camY);
+        rect(c,0,0,2700,2100,0xff78986f);
+        // Uneven meadow patches, small flowers and soft changes in the grass.
+        for(int x=25;x<2680;x+=170) for(int y=35;y<2050;y+=185) {
+            rect(c,x+18,y+28,x+76,y+39,0xff82a477);
+            rect(c,x+92,y+100,x+137,y+108,0xff6d9069);
+            c.drawCircle(x+42,y+70,4,palette(0xffe6b49b));
+            c.drawCircle(x+51,y+73,3,palette(0xfff0d17d));
+            c.drawCircle(x+61,y+68,3,palette(0xffd5afd2));
         }
-        // A defined pale gravel path leads from the station to the pond.
-        rect(c,120,840,1900,1050,0xffc8b991);
-        rect(c,170,865,1900,1020,0xffe0d0aa);
-        rect(c,550,1000,720,1260,0xffc8b991);
-        rect(c,550,1000,720,1260,0xffe0d0aa);
-        rect(c,680,1180,1700,1320,0xffc8b991);
-        rect(c,680,1200,1700,1300,0xffe0d0aa);
-        rect(c,1500,1320,2240,1450,0xffc8b991);
-        rect(c,1520,1340,2220,1430,0xffe0d0aa);
-        rect(c,2140,1400,2240,1840,0xffc8b991);
-        rect(c,2160,1420,2220,1810,0xffe0d0aa);
-        rect(c,2160,1780,2440,1860,0xffe0d0aa);
-        // Pond bank, layered shoreline, water and soft reflections.
-        rect(c,1680,400,2550,1340,0xffb5b18b);
-        rect(c,1700,420,2530,1320,0xffd1c39b);
-        rect(c,1770,480,2470,1260,0xff3d8792);
-        rect(c,1810,520,2400,1210,0xff4e9e9d);
-        rect(c,1840,545,2365,555,0xff70b2aa);
-        rect(c,1815,1180,2400,1190,0xff70b2aa);
-        // A little wooden footbridge on the southern shore.
-        rect(c,1950,1285,2180,1325,0xff75563f);
-        rect(c,1955,1277,2175,1285,0xffc19b6b);
-        rect(c,1955,1325,2175,1333,0xffc19b6b);
-        for(int x=1965;x<2170;x+=28) rect(c,x,1288,x+4,1322,0xffd1ad7d);
-        for(int y=570;y<1190;y+=105) {
-            rect(c,1850,y,1940,y+5,0xff8ac2b6);
-            rect(c,2100,y+35,2250,y+40,0xff8ac2b6);
-            rect(c,2320,y+12,2400,y+17,0xff8ac2b6);
+        // Curving gravel paths connect the station, the pond shore and the café.
+        drawPondPath(c);
+        // A broad, irregular shoreline instead of a rectangular pool.
+        android.graphics.Path bank=new android.graphics.Path();
+        bank.moveTo(1790,610);bank.cubicTo(1805,485,1945,405,2085,440);
+        bank.cubicTo(2240,410,2425,505,2470,665);
+        bank.cubicTo(2515,815,2445,1045,2345,1160);
+        bank.cubicTo(2245,1275,2085,1290,1960,1240);
+        bank.cubicTo(1830,1190,1740,1085,1750,930);
+        bank.cubicTo(1735,805,1745,690,1790,610);bank.close();
+        drawFilledPath(c,bank,0xffb7ad88);
+        android.graphics.Path shore=new android.graphics.Path();
+        shore.moveTo(1810,615);shore.cubicTo(1830,510,1950,445,2085,470);
+        shore.cubicTo(2225,445,2395,525,2440,680);
+        shore.cubicTo(2480,825,2415,1020,2325,1130);
+        shore.cubicTo(2225,1240,2090,1250,1975,1205);
+        shore.cubicTo(1850,1160,1775,1050,1785,930);
+        shore.cubicTo(1770,810,1775,700,1810,615);shore.close();
+        drawFilledPath(c,shore,0xffd4c49b);
+        android.graphics.Path water=new android.graphics.Path();
+        water.moveTo(1850,620);water.cubicTo(1880,535,1980,485,2090,500);
+        water.cubicTo(2220,480,2370,560,2400,700);
+        water.cubicTo(2435,835,2380,995,2300,1095);
+        water.cubicTo(2210,1195,2095,1205,1995,1165);
+        water.cubicTo(1885,1120,1815,1025,1825,920);
+        water.cubicTo(1810,805,1815,700,1850,620);water.close();
+        drawFilledPath(c,water,0xff438b91);
+        // Shallow turquoise edge and broad, curved reflections.
+        android.graphics.Path shallows=new android.graphics.Path();
+        shallows.moveTo(1855,650);shallows.cubicTo(1910,565,2010,530,2100,535);
+        shallows.cubicTo(2250,515,2355,600,2380,710);
+        shallows.cubicTo(2400,830,2350,975,2285,1050);
+        shallows.cubicTo(2200,1155,2105,1160,2010,1125);
+        shallows.cubicTo(1910,1090,1850,1000,1855,900);
+        shallows.cubicTo(1840,800,1835,720,1855,650);shallows.close();
+        drawFilledPath(c,shallows,0xff4d9b9b);
+        drawPondReflections(c);
+        // Reed beds, stones, a small jetty and a wooden footbridge.
+        for(int x=1760;x<2440;x+=48) {
+            if(x%3==0) {
+                rect(c,x,500,x+4,530,0xff617c4d);
+                rect(c,x+8,508,x+12,536,0xff71894f);
+            }
         }
-        // Reeds, stepping stones and a little wooden jetty.
-        for(int x=1710;x<2470;x+=45) {
-            rect(c,x,450,x+4,485,0xff66804d);
-            rect(c,x+8,460,x+12,490,0xff66804d);
+        for(int i=0;i<18;i++) {
+            float rx=1795+(i*37)%650, ry=520+(i*83)%700;
+            if(inside(rx,ry,1760,500,2480,1250) && (i%3==0))
+                c.drawCircle(rx,ry,5,palette(0xffb6a987));
         }
-        rect(c,2250,1270,2400,1420,0xff927552);
-        for(int x=2260;x<2390;x+=24) rect(c,x,1280,x+5,1410,0xffc4a47b);
-        // Wooded areas around the walking path; every tree has a reserved clear spot.
+        rect(c,2250,1240,2405,1415,0xff72533d);
+        rect(c,2257,1248,2398,1405,0xffb68d5e);
+        for(int x=2265;x<2395;x+=22) rect(c,x,1255,x+5,1398,0xffd0ad7d);
+        rect(c,2245,1237,2410,1247,0xff4e4036);
+        rect(c,2245,1405,2410,1416,0xff4e4036);
+        // Trees and cottage gardens frame the open water without blocking the paths.
         for(float[] t:pondTrees) if(!nearBuilding(t[0],t[1],pondBuildings) && !pondPath(t[0],t[1])) drawTree(c,t[0],t[1]);
         for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
         drawCafeExterior(c);
-        // Westridge station: a compact tiled waiting room with a clear east-side exit.
-        rect(c,72,712,388,1028,0xff6b5948);
-        rect(c,88,728,372,1012,0xffd8c8a8);
-        rect(c,88,728,372,752,0xff76533f);
-        rect(c,88,988,372,1012,0xff76533f);
-        rect(c,88,728,112,1012,0xff76533f);
-        rect(c,348,728,372,830,0xff76533f);
-        rect(c,348,920,372,1012,0xff76533f);
-        rect(c,372,830,390,920,0xff5d4939);
-        rect(c,377,842,390,908,0xffe2c98f);
-        text(c,"WESTRIDGE STATION",230,748,8,0xffffe6c2,true);
-        for(int x=125;x<345;x+=44) for(int y=780;y<980;y+=42)
-            rect(c,x,y,x+2,y+2,0xffbcae91);
-        rect(c,130,790,205,835,0xff5a5045);
-        rect(c,136,796,199,829,0xff9db7ad);
-        rect(c,250,785,335,850,0xff76533f);
-        rect(c,258,793,327,818,0xffe7d9bb);
-        text(c,"TICKETS",292,810,6,0xff51463b,true);
-        drawBench(c,220,930);
-        rect(c,145,865,315,875,0xff82634a);
-        rect(c,155,875,163,910,0xff82634a);
-        rect(c,297,875,305,910,0xff82634a);
-        if(!ciroRevealed) {
-            drawCiro(c,ciroX,ciroY);
-            if(distance(px,py,ciroX,ciroY)<210) {
-                rect(c,ciroX-23,ciroY-43,ciroX+23,ciroY-28,0xe9121a1b);
-                text(c,"???",ciroX,ciroY-32,7,Color.WHITE,true);
-            }
-        } else {
-            drawCiro(c,ciroX,ciroY);
-            if(distance(px,py,ciroX,ciroY)<210) {
-                rect(c,ciroX-23,ciroY-43,ciroX+23,ciroY-28,0xe9121a1b);
-                text(c,"CIRO",ciroX,ciroY-32,7,Color.WHITE,true);
-            }
+        drawWestridgeStation(c);
+        // The stranger remains unnamed until the conversation reaches the introduction.
+        drawCiro(c,ciroX,ciroY);
+        if(distance(px,py,ciroX,ciroY)<210) {
+            rect(c,ciroX-23,ciroY-43,ciroX+23,ciroY-28,0xe9121a1b);
+            text(c,ciroRevealed?"CIRO":"???",ciroX,ciroY-32,7,Color.WHITE,true);
         }
-        if(cafeAccepted || noCafeBranch) drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
-        else if(!ciroMet) drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
+        if(cafeAccepted || noCafeBranch || !ciroMet)
+            drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
         drawPlayer(c,px,py);
-        drawBench(c,1600,1450);
+        drawBench(c,1450,1510);
         worldBorder(c,2700,2100);
         c.restore();
     }
 
+    private void drawPondPath(Canvas c) {
+        android.graphics.Path route=new android.graphics.Path();
+        route.moveTo(390,870);
+        route.cubicTo(610,815,675,900,790,1030);
+        route.cubicTo(900,1190,1170,1260,1370,1200);
+        route.cubicTo(1510,1160,1570,1020,1650,940);
+        route.moveTo(1650,940);
+        route.cubicTo(1620,1110,1600,1240,1650,1325);
+        route.cubicTo(1780,1370,1980,1300,2180,1325);
+        route.cubicTo(2250,1450,2180,1640,2180,1810);
+        route.cubicTo(2240,1830,2320,1830,2400,1830);
+        p.setAntiAlias(true);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(106);p.setColor(0xffb6a47e);c.drawPath(route,p);
+        p.setStrokeWidth(92);p.setColor(0xffe0d0a8);c.drawPath(route,p);
+        p.setStrokeWidth(2);p.setColor(0xffc7b58d);c.drawPath(route,p);
+        p.setStyle(Paint.Style.FILL);p.setAntiAlias(false);
+        // Fine gravel flecks along the footpath.
+        for(int i=0;i<70;i++) {
+            float x=430+(i*71)%1780, y=870+(i*43)%940;
+            if(i%2==0) c.drawCircle(x,y,2,palette(0xffc8b994));
+        }
+    }
+
+    private void drawPondReflections(Canvas c) {
+        p.setAntiAlias(true);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
+        for(int i=0;i<13;i++) {
+            float y=590+i*43;
+            p.setStrokeWidth(i%3==0?5:3);
+            p.setColor(i%2==0?0xff78b8b0:0xff68aaa5);
+            android.graphics.Path ripple=new android.graphics.Path();
+            ripple.moveTo(1880+(i%4)*19,y);
+            ripple.cubicTo(1950+(i%3)*15,y-7,2025+(i%4)*21,y+6,2090+(i%3)*18,y);
+            c.drawPath(ripple,p);
+            ripple.reset();ripple.moveTo(2180+(i%3)*15,y+22);
+            ripple.cubicTo(2240+(i%4)*10,y+13,2300+(i%3)*12,y+29,2350,y+21);
+            c.drawPath(ripple,p);
+        }
+        p.setStyle(Paint.Style.FILL);p.setAntiAlias(false);
+    }
+
+    private void drawFilledPath(Canvas c,android.graphics.Path path,int color) {
+        p.setColor(color);p.setStyle(Paint.Style.FILL);p.setAntiAlias(true);c.drawPath(path,p);p.setAntiAlias(false);
+    }
+
+    private void drawWestridgeStation(Canvas c) {
+        // Cutaway waiting room: tiled floor, ticket desk, windows and a clear exit in the east wall.
+        rect(c,68,705,394,1035,0xff5d4c40);
+        rect(c,82,720,380,1020,0xffd8c8a8);
+        rect(c,82,720,380,748,0xff74513d);
+        rect(c,82,995,380,1020,0xff74513d);
+        rect(c,82,720,108,1020,0xff74513d);
+        rect(c,356,720,380,832,0xff74513d);
+        rect(c,356,920,380,1020,0xff74513d);
+        text(c,"WESTRIDGE STATION",230,741,8,0xffffe6c2,true);
+        for(int x=125;x<345;x+=44) for(int y=765;y<980;y+=42)
+            rect(c,x,y,x+2,y+2,0xffb9aa8e);
+        // Ticket window and timetable.
+        rect(c,120,775,220,852,0xff51443b);
+        rect(c,127,782,213,838,0xff8aa9a2);
+        rect(c,134,790,207,832,0xffc1d0bd);
+        text(c,"TICKETS",170,808,7,0xff4f4438,true);
+        rect(c,245,775,340,865,0xff695444);
+        rect(c,253,783,332,855,0xffe9ddc4);
+        text(c,"DEPARTURES",292,803,6,0xff51463b,true);
+        text(c,"NORTH  8:45",292,824,6,0xff51463b,false);
+        text(c,"COAST  9:20",292,842,6,0xff51463b,false);
+        // Waiting seats and potted plants.
+        drawBench(c,205,930);
+        drawBench(c,300,930);
+        rect(c,112,900,135,935,0xff75563f);
+        rect(c,105,884,142,912,0xff63805d);
+        rect(c,330,900,350,935,0xff75563f);
+        rect(c,324,884,356,912,0xff63805d);
+        // Exit opening in the east wall.
+        rect(c,356,832,380,920,0xff584638);
+        rect(c,365,842,380,910,0xffe2c98f);
+        rect(c,360,832,390,838,0xff9b7958);
+        rect(c,360,914,390,920,0xff9b7958);
+    }
+
     private void drawCafeExterior(Canvas c) {
         drawHouse(c,2250,1460,2550,1790);
-        rect(c,2270,1480,2530,1540,0xff8b4e43);
-        text(c,"THE BLUE LANTERN",2400,1520,9,0xffffedcf,true);
-        rect(c,2320,1580,2480,1740,0xff5e7d82);
-        rect(c,2330,1590,2470,1730,0xffb7d1c5);
-        rect(c,2390,1600,2410,1730,0xff75523e);
+        // A more elegant café façade, with a sign, striped awning and large display windows.
+        rect(c,2280,1515,2520,1570,0xff4c3b38);
+        rect(c,2288,1522,2512,1563,0xffd6b77c);
+        rect(c,2295,1528,2505,1557,0xff63483c);
+        text(c,"THE BLUE LANTERN",2400,1548,9,0xffffe8bb,true);
+        // Canvas awning with alternating panels.
+        rect(c,2275,1580,2525,1600,0xff6e4a43);
+        for(int x=2280;x<2520;x+=30) {
+            rect(c,x,1582,x+15,1599,0xffe9d5b1);
+            rect(c,x+15,1582,x+30,1599,0xff8b5148);
+        }
+        // Display windows with warm interior glow and framing.
+        rect(c,2280,1605,2370,1710,0xff51443c);
+        rect(c,2290,1614,2360,1700,0xff9bb9ae);
+        rect(c,2295,1620,2355,1655,0xffffdca0);
+        rect(c,2290,1660,2360,1700,0xffb8cdbb);
+        rect(c,2430,1605,2520,1710,0xff51443c);
+        rect(c,2440,1614,2510,1700,0xff9bb9ae);
+        rect(c,2445,1620,2505,1655,0xffffdca0);
+        rect(c,2440,1660,2510,1700,0xffb8cdbb);
+        // Double entrance, brass handles and stone steps.
+        rect(c,2375,1605,2425,1765,0xff4b3932);
+        rect(c,2381,1612,2398,1755,0xff8eaaa0);
+        rect(c,2402,1612,2419,1755,0xff8eaaa0);
+        rect(c,2398,1612,2402,1755,0xffd7c49b);
+        rect(c,2393,1680,2397,1686,0xffffd47d);
+        rect(c,2404,1680,2408,1686,0xffffd47d);
+        rect(c,2355,1760,2445,1772,0xffbca27b);
+        rect(c,2345,1772,2455,1784,0xffd5c5a5);
+        // Flower boxes and a small outdoor seating terrace.
+        rect(c,2275,1708,2370,1722,0xff74513b);
+        rect(c,2430,1708,2525,1722,0xff74513b);
+        for(int x=2285;x<2365;x+=18) c.drawCircle(x,1706,6,palette(0xffd88f91));
+        for(int x=2440;x<2520;x+=18) c.drawCircle(x,1706,6,palette(0xffe4c477));
+        drawCafePatioSet(c,2300,1840);
+        drawCafePatioSet(c,2500,1840);
+        rect(c,2250,1870,2550,1880,0xffc5b28e);
+    }
+
+    private void drawCafePatioSet(Canvas c,float x,float y) {
+        rect(c,x-38,y-15,x+38,y-7,0xff684c3b);
+        rect(c,x-34,y-7,x+34,y-3,0xffc69b6b);
+        rect(c,x-31,y-3,x-26,y+25,0xff574337);
+        rect(c,x+26,y-3,x+31,y+25,0xff574337);
+        rect(c,x-52,y-5,x-42,y+17,0xff6e5847);
+        rect(c,x+42,y-5,x+52,y+17,0xff6e5847);
+        rect(c,x-55,y-10,x-39,y-4,0xffa77e58);
+        rect(c,x+39,y-10,x+55,y-4,0xffa77e58);
     }
 
     private void drawCafeScene(Canvas c) {
-        rect(c,0,0,360,800,0xff9b8067);
-        rect(c,0,0,360,95,0xff6d473d);
-        text(c,"THE BLUE LANTERN",180,58,14,0xffffedcf,true);
-        // warm wooden floorboards
-        for(int y=120;y<800;y+=65) rect(c,0,y,360,y+2,0xff8c7159);
-        // front windows and hanging lamps
-        rect(c,18,115,112,285,0xff6e9a9a);
-        rect(c,24,122,106,278,0xffa7c7b5);
-        rect(c,248,115,342,285,0xff6e9a9a);
-        rect(c,254,122,336,278,0xffa7c7b5);
-        for(int x=90;x<300;x+=105) {
-            rect(c,x,90,x+4,165,0xff4c3b31);
-            c.drawCircle(x+2,172,18,palette(0xffffd28a));
+        // Warm, detailed interior with timber floor, wall panelling and soft evening light.
+        rect(c,0,0,360,800,0xffd6c09c);
+        rect(c,0,0,360,92,0xff594139);
+        rect(c,0,92,360,285,0xffd8c3a0);
+        rect(c,0,280,360,800,0xff876b51);
+        rect(c,0,275,360,289,0xff60473a);
+        for(int y=300;y<800;y+=52) {
+            rect(c,0,y,360,y+2,0xff725840);
+            for(int x=15+(y%3)*9;x<360;x+=78) rect(c,x,y+3,x+2,y+48,0xff9b7a59);
         }
-        // Customers at tables with conversation bubbles.
-        drawCafeCustomer(c,52,365,0xffc68f77);
-        drawCafeCustomer(c,120,390,0xff7998ad);
-        speechBubble(c,80,320,"Did you hear?");
-        drawCafeCustomer(c,260,365,0xff8ca47b);
-        drawCafeCustomer(c,305,390,0xffc1a16d);
-        speechBubble(c,280,320,"No way...");
-        drawCafeCustomer(c,70,570,0xffb38aa7);
-        speechBubble(c,70,525,"The weather...");
-        drawCafeCustomer(c,290,570,0xff789b8d);
-        speechBubble(c,290,525,"Tomorrow?");
-        // Counter and barista
-        rect(c,120,170,240,240,0xff75503d);
-        rect(c,130,180,230,195,0xffd4b68a);
-        drawPerson(c,180,205,0xffd6a06d,false);
-        text(c,"BAR",180,158,7,0xffffe9c7,true);
-        // Once the order is chosen, the visitor and Ciro sit together at a small table.
-        if(cafeStage>=2) {
-            drawBench(c,185,535);
-            rect(c,112,478,255,490,0xff815b40);
-            rect(c,120,490,247,496,0xffc28c5e);
-            rect(c,125,496,132,540,0xff5d4535);
-            rect(c,235,496,242,540,0xff5d4535);
-            drawPlayer(c,150,465);
-            drawCiro(c,220,465);
-        } else {
-            drawPlayer(c,145,520);
-            drawCiro(c,220,520);
+        // Ceiling beams, framed wall art and the café name plaque.
+        for(int x=0;x<360;x+=90) rect(c,x,0,x+7,92,0xff49352f);
+        rect(c,85,18,275,75,0xff3f302b);
+        rect(c,91,24,269,69,0xffd4b77f);
+        text(c,"THE BLUE LANTERN",180,52,13,0xff564035,true);
+        rect(c,18,112,85,192,0xff765342);
+        rect(c,24,118,79,186,0xffe9d8b7);
+        rect(c,30,125,73,179,0xff9caa85);
+        rect(c,275,112,342,192,0xff765342);
+        rect(c,281,118,336,186,0xffe9d8b7);
+        rect(c,287,125,330,179,0xff9caa85);
+        // Large front windows, curtains, mullions and window ledges.
+        rect(c,15,205,112,292,0xff55443a);
+        rect(c,21,211,106,282,0xff789b9a);
+        rect(c,26,216,101,250,0xffb9cbb8);
+        rect(c,21,252,106,282,0xff9ab3a4);
+        rect(c,60,211,64,282,0xffeee0c7);
+        rect(c,15,292,112,298,0xff5e4438);
+        rect(c,248,205,345,292,0xff55443a);
+        rect(c,254,211,339,282,0xff789b9a);
+        rect(c,259,216,334,250,0xffb9cbb8);
+        rect(c,254,252,339,282,0xff9ab3a4);
+        rect(c,296,211,300,282,0xffeee0c7);
+        rect(c,248,292,345,298,0xff5e4438);
+        rect(c,0,195,14,300,0xffb38c68);
+        rect(c,346,195,360,300,0xffb38c68);
+        // Back counter, espresso machine, cups and pastry display.
+        rect(c,112,132,248,258,0xff654536);
+        rect(c,120,140,240,225,0xff9a7350);
+        rect(c,128,150,232,185,0xff5b5147);
+        rect(c,134,156,226,180,0xffc4b99e);
+        rect(c,128,190,232,216,0xffe8d8b6);
+        rect(c,119,226,241,240,0xffd3b17e);
+        rect(c,126,240,234,254,0xff4e3931);
+        // Shelves and coffee jars.
+        rect(c,125,102,235,109,0xff674a39);
+        for(int x=132;x<230;x+=23) {
+            rect(c,x,83,x+13,103,0xffd7c49f);
+            rect(c,x+2,87,x+11,98,0xff927455);
         }
+        // Hanging brass lamps.
+        for(int x=90;x<=270;x+=90) {
+            rect(c,x,92,x+3,122,0xff59453a);
+            rect(c,x-10,120,x+13,126,0xff6b4c37);
+            c.drawCircle(x+1,137,13,palette(0xffffd18b));
+            c.drawCircle(x+1,137,7,palette(0xffffe6b0));
+        }
+        // Plants soften the corners.
+        rect(c,8,430,38,472,0xff70513d);rect(c,3,408,43,445,0xff63805a);
+        rect(c,322,430,352,472,0xff70513d);rect(c,317,408,357,445,0xff63805a);
+        // Two occupied tables with chairs, seated customers and speech bubbles.
+        drawCafeDiningSet(c,82,380,0xffc68f77,0xff7998ad);
+        drawCafeDiningSet(c,278,380,0xff8ca47b,0xffc1a16d);
+        speechBubble(c,80,305,"Did you hear?");
+        speechBubble(c,280,305,"No way...");
+        // A little menu board near the service counter.
+        rect(c,18,320,58,385,0xff4c3b32);
+        rect(c,22,324,54,380,0xffe4d4b3);
+        text(c,"MENU",38,340,6,0xff514238,true);
+        text(c,"TEA",38,354,5,0xff514238,false);
+        text(c,"CAKE",38,365,5,0xff514238,false);
+        // The player and the man they met are seated at their own table from the start.
+        drawCafeSeat(c,145,470);drawCafeSeat(c,220,470);
+        drawCafeSeatedFigure(c,145,449,0xff344a55,0xff5a4438,0xffd2a27e,false);
+        drawCafeSeatedFigure(c,220,449,0xff24252a,0xff17181d,0xffbd8f70,true);
+        drawCafeTable(c,182,477,152,0xff815b40);
+        // Drinks and a small vase on the tabletop.
+        rect(c,142,464,151,473,0xffeee2c9);
+        rect(c,215,463,224,473,0xffe6e1d2);
+        rect(c,180,461,184,472,0xff63835d);
+        c.drawCircle(182,458,5,palette(0xffd88d9a));
+        // Barista behind the counter.
+        drawPerson(c,180,210,0xffd6a06d,false);
         if(cafeStage<2) {
             rect(c,12,575,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,600,9,0xffffe4c4,true);
             if(cafeStage==0) {
-                wrap(c,"Ciro glances around the café, then looks back at you. “This place is usually quiet around this time. I think I'll have an espresso macchiato.”",28,625,300,14,Color.WHITE);
+                wrap(c,"This place is usually quiet around this time. I think I'll have an espresso macchiato.",28,625,300,14,Color.WHITE);
                 button(c,"NEXT",245,735,333,770,true);
             } else {
-                wrap(c,"“What about you? Get whatever you like, my treat,” Ciro says, gesturing toward the menu.",28,625,300,14,Color.WHITE);
+                wrap(c,"“What about you? Get whatever you like, my treat,” he says, gesturing toward the menu.",28,625,300,14,Color.WHITE);
                 button(c,"LATTE",22,700,122,738,false);
                 button(c,"TEA",130,700,230,738,false);
                 button(c,"HOT CHOCOLATE",238,700,338,738,false);
@@ -702,7 +855,7 @@ public class GameView extends View {
         } else if(cafeStage==2) {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"“So, what brought you all the way to Greywick?” Ciro asks, settling into his chair with his espresso macchiato. “Was it really only the rumour?”",28,615,300,14,Color.WHITE);
+            wrap(c,"“So, what brought you all the way to Greywick?” he asks, lifting his espresso macchiato. “Was it really only the rumour?”",28,615,300,14,Color.WHITE);
             button(c,"TELL HIM ABOUT THE RUMOUR",25,720,335,760,true);
         } else {
             rect(c,12,565,348,780,0xf20c1516);
@@ -710,6 +863,48 @@ public class GameView extends View {
             wrap(c,"You talk about music, old stories, and the little differences between Greywick and Westridge. The café grows quieter as evening settles in, and by the time you leave, the two of you have found plenty to talk about again.",28,615,300,14,Color.WHITE);
             button(c,"CONTINUE",245,735,333,770,true);
         }
+    }
+
+    private void drawCafeDiningSet(Canvas c,float cx,float y,int firstColor,int secondColor) {
+        drawCafeSeat(c,cx-24,y-12);drawCafeSeat(c,cx+24,y-12);
+        drawCafeSeatedFigure(c,cx-24,y-30,firstColor,0xff46362f,0xffc99c7e,false);
+        drawCafeSeatedFigure(c,cx+24,y-30,secondColor,0xff28262a,0xffbd8f70,true);
+        drawCafeTable(c,cx,y,92,0xff79563e);
+        rect(c,cx-8,y-10,cx-3,y-3,0xffeee2c9);
+        rect(c,cx+9,y-10,cx+14,y-3,0xffe9e1d2);
+    }
+
+    private void drawCafeSeat(Canvas c,float x,float y) {
+        rect(c,x-11,y-15,x+11,y+10,0xff594338);
+        rect(c,x-8,y-12,x+8,y+7,0xffa87955);
+        rect(c,x-12,y+7,x+12,y+12,0xff4c3931);
+        rect(c,x-9,y+12,x-6,y+24,0xff4b3931);
+        rect(c,x+6,y+12,x+9,y+24,0xff4b3931);
+    }
+
+    private void drawCafeSeatedFigure(Canvas c,float x,float y,int shirt,int hair,int skin,boolean moustache) {
+        rect(c,x-8,y+1,x+8,y+25,shirt);
+        rect(c,x-12,y+8,x-8,y+20,shirt);
+        rect(c,x+8,y+8,x+12,y+20,shirt);
+        rect(c,x-6,y+20,x-2,y+35,0xff303238);
+        rect(c,x+2,y+20,x+6,y+35,0xff303238);
+        rect(c,x-6,y-15,x+6,y-2,skin);
+        rect(c,x-8,y-18,x+8,y-10,hair);
+        rect(c,x-8,y-13,x-6,y+4,hair);
+        rect(c,x+6,y-13,x+8,y+4,hair);
+        rect(c,x-3,y-8,x-1,y-7,0xff29231f);
+        rect(c,x+2,y-8,x+4,y-7,0xff29231f);
+        if(moustache) rect(c,x-3,y-3,x+4,y-1,0xff171313);
+        rect(c,x-10,y+6,x-5,y+10,skin);
+        rect(c,x+5,y+6,x+10,y+10,skin);
+    }
+
+    private void drawCafeTable(Canvas c,float x,float y,float width,int wood) {
+        rect(c,x-width/2,y-4,x+width/2,y+5,0xff4c382e);
+        rect(c,x-width/2+3,y-7,x+width/2-3,y+1,wood);
+        rect(c,x-width/2+7,y-5,x+width/2-7,y-3,0xffc29a6d);
+        rect(c,x-width/2+9,y+5,x-width/2+14,y+35,0xff513d32);
+        rect(c,x+width/2-14,y+5,x+width/2-9,y+35,0xff513d32);
     }
 
     private void drawWorldHud(Canvas c) {
