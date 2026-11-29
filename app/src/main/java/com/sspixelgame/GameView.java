@@ -854,13 +854,13 @@ public class GameView extends View {
             if(y>2520) return true;
             if(insideAny(x,y,buildings,0)) return true;
             if(inside(x,y,3160,1110,3420,1560)) return true;
-            for(float[] t:townTrees) if(!onRoad(t[0],t[1]) && distance(x,y,t[0],t[1])<26) return true;
+            for(float[] t:townTrees) if(!onRoad(t[0],t[1]) && !nearBuilding(t[0],t[1],buildings) && distance(x,y,t[0],t[1])<26) return true;
             if(onRoad(x,y)) return false;
             return false;
         }
         if(location==2) {
             if(insideAny(x,y,pondBuildings,0)) return true;
-            for(float[] t:pondTrees) if(!pondPath(t[0],t[1]) && distance(x,y,t[0],t[1])<25) return true;
+            for(float[] t:pondTrees) if(!pondPath(t[0],t[1]) && !nearBuilding(t[0],t[1],pondBuildings) && distance(x,y,t[0],t[1])<25) return true;
             if(inside(x,y,1770,480,2470,1260)) return true;
             if(inside(x,y,2250,1460,2550,1790) && !(x>2360&&x<2445&&y>1760&&y<1860)) return true;
             return false;
