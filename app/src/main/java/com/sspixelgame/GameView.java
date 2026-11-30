@@ -761,7 +761,7 @@ public class GameView extends View {
         }
         if(!cityUnlocked && (cafeAccepted || noCafeBranch || !ciroMet))
             drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
-        if(cityUnlocked) drawWorldArrow(c,afterCafeCity?4550:4165,afterCafeCity?2300:1280);
+        if(cityUnlocked) drawWorldArrow(c,afterCafeCity?4250:4165,afterCafeCity?2400:1280);
         drawPlayer(c,px,py);
         drawBench(c,1450,1510);
         worldBorder(c,2700,2100);
@@ -1697,6 +1697,7 @@ public class GameView extends View {
             else notice(trainArrived?"THE TRAIN DOORS ARE OPEN.":"THE PLATFORM IS EMPTY. WAIT FOR THE TRAIN.");
         } else if(location==2) {
             if(cityUnlocked && !libraryVisited && distance(px,py,4165,1280)<145) { beginTransition(4); return; }
+            if(cityUnlocked) { notice(afterCafeCity?"TAKE A LOOK AROUND WESTRIDGE SQUARE.":"THE PUBLIC LIBRARY IS JUST AHEAD."); return; }
             if(!pondStationExited) {
                 if(nearPondExit()) { pondStationExited=true; notice("YOU STEP OUT OF WESTRIDGE STATION. FOLLOW THE WHITE ARROW TO MIRRORWATER."); }
                 else notice("FOLLOW THE WHITE ARROW TO THE STATION EXIT.");
@@ -1957,7 +1958,7 @@ public class GameView extends View {
         if(location==4) {
             if(action==MotionEvent.ACTION_UP && y>700) {
                 if(libraryStage<3) libraryStage++;
-                else {libraryVisited=true;beginTransition(2);}
+                else {libraryVisited=true;location=2;worldW=4800;worldH=3000;px=4165;py=1385;notice("YOU LEAVE THE LIBRARY WITH YOUR NOTES. WESTRIDGE IS STILL BUSY OUTSIDE.");saveProgress();}
                 invalidate();
             }
             return true;
