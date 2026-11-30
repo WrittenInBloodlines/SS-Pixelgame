@@ -749,9 +749,7 @@ public class GameView extends View {
         // Trees and cottage gardens frame the open water without blocking the paths.
         for(float[] t:pondTrees) if(!nearBuilding(t[0],t[1],pondBuildings) && !pondPath(t[0],t[1])) drawTree(c,t[0],t[1]);
         for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
-            if(cityUnlocked) for(float[] b:cityBuildings) rect(c,b[0],b[1],b[2],b[3],0xff777b78);
-            if(cityUnlocked) {rect(c,3920,750,4560,1240,0xffd8c9aa);text(c,"LIBRARY",4240,980,60,0xff55463a,true);}
-        drawCafeExterior(c);
+            drawCafeExterior(c);
         drawWestridgeStation(c);
         if(cityUnlocked) drawCityDistrict(c);
         for(Car car:cars) if(cityUnlocked) drawCar(c,car);
@@ -1039,15 +1037,6 @@ public class GameView extends View {
     private void finishCafeVisit() {
         cityUnlocked=true;afterCafeCity=true;ciroWalking=false;
         location=2;worldW=4800;worldH=3000;px=2650;py=1830;
-        ciroX=2585;ciroY=1795;cars.clear();
-        cafeStage=4;showDialog=false;endingShown=false;
-        notice("AFTER THE CAFÉ, CIRO SUGGESTS A WALK THROUGH WESTRIDGE.");
-        saveProgress();invalidate();
-    }
-
-    private void finishCafeVisit() {
-        cityUnlocked=true;afterCafeCity=true;ciroWalking=false;
-        location=2;worldW=4800;worldH=3000;px=2650;py=1830;
         ciroX=2585;ciroY=1795;cars.clear();cafeStage=4;
         notice("AFTER THE CAFÉ, CIRO SUGGESTS A WALK THROUGH WESTRIDGE.");
         saveProgress();invalidate();
@@ -1206,9 +1195,9 @@ public class GameView extends View {
 
     private void drawWorldHud(Canvas c) {
         rect(c,8,10,352,58,0xd91a2424);
-        String place = location==0 ? "GREYWICK  /  TOWN" : location==1 ? "GREYWICK  /  STATION" : "WESTRIDGE  /  MIRRORWATER";
+        String place = location==0 ? "GREYWICK  /  TOWN" : location==1 ? "GREYWICK  /  STATION" : cityUnlocked ? "WESTRIDGE  /  CITY" : "WESTRIDGE  /  MIRRORWATER";
         textLeft(c,place,18,29,8,0xffffedcf,true);
-        textLeft(c,location==0 ? "ASK THE RESIDENTS" : location==1 ? "FIND THE PLATFORM" : "FOLLOW THE STORY",18,46,7,0xffc6d7c9,false);
+        textLeft(c,location==0 ? "ASK THE RESIDENTS" : location==1 ? "FIND THE PLATFORM" : cityUnlocked ? "EXPLORE THE CITY" : "FOLLOW THE STORY",18,46,7,0xffc6d7c9,false);
         // Yellow map toggle: > opens, < closes.
         rect(c,8,68,47,108,0xffe6c45f);
         text(c,mapOpen ? "<" : ">",27,96,23,0xff283431,true);
@@ -1219,7 +1208,7 @@ public class GameView extends View {
         } else if(location==2) {
             textRight(c,cityUnlocked?(afterCafeCity?"WESTRIDGE CITY":"CITY LIBRARY"):(pondStationExited?"MIRRORWATER POND":"EXIT THE STATION"),350,94,7,0xffffedcf,true);
         }
-        if(location!=3) {
+        if(location!=3 && location!=4) {
             drawJoystick(c);
             if(location==0) button(c,nearStationDoor()?"ENTER":"TALK",242,663,350,724,false);
             else if(location==1) button(c,trainArrived && distance(px,py,trainX(),trainY())<240?"BOARD":"LOOK",242,663,350,724,false);
@@ -1275,6 +1264,7 @@ public class GameView extends View {
             drawFilledPath(c,miniWater,0xff438b91);
             for(float[] t:pondTrees) drawTree(c,t[0],t[1]);
             for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
+            if(cityUnlocked) drawCityDistrict(c);
             rect(c,68,705,394,1035,0xff705b48); rect(c,82,720,380,1020,0xffd8c8a8);
             rect(c,2250,1515,2550,1784,0xff71533f); rect(c,2280,1515,2520,1765,0xffd5b98d);
             rect(c,2275,1580,2525,1600,0xff8b5148);
@@ -1507,11 +1497,11 @@ public class GameView extends View {
         if(location==0 || (location==2 && cityUnlocked)) {
             if(now>=nextCarAt) spawnCar();
             updateCars();
-            for(Npc n:crowd) n.update();
+            if(location==0) for(Npc n:crowd) n.update();
         } else if(location==1 && !trainArrived && now-stationEnteredAt>28000) {
             trainArrived=true;
             notice("A TRAIN HAS ARRIVED. THE DESTINATION BOARD SAYS WESTRIDGE.");
-        } else if(location==2 && cityUnlocked && now>=nextCarAt) spawnCar();
+        }
         if(location==2 && cafeAccepted && ciroWalking) {
             moveCiro();
             if(distance(px,py,ciroX,ciroY)>480) {
@@ -1808,9 +1798,6 @@ public class GameView extends View {
         } else if(location==4) {
             worldW=360;worldH=800;libraryStage=0;
             notice("WESTRIDGE PUBLIC LIBRARY. THE RESEARCH DESK IS OPEN.");
-        } else if(location==4) {
-            worldW=360;worldH=800;libraryStage=0;
-            notice("WESTRIDGE PUBLIC LIBRARY. THE RESEARCH DESK IS OPEN.");
         }
         fadeAlpha=0;
         saveProgress();
@@ -1962,7 +1949,7 @@ public class GameView extends View {
         if(endingShown) return true;
         if(location==4) {
             if(action==MotionEvent.ACTION_UP) {
-                if(y>700) { if(libraryStage<3) libraryStage++; else {libraryVisited=true;beginTransition(2);} }
+                if(y>700) { if(libraryStage<3) libraryStage++; else {libraryVisited=true;location=2;worldW=4800;worldH=3000;px=4165;py=1385;notice("YOU LEAVE THE LIBRARY WITH YOUR NOTES. WESTRIDGE IS STILL BUSY OUTSIDE.");saveProgress();} }
                 invalidate();
             }
             return true;
