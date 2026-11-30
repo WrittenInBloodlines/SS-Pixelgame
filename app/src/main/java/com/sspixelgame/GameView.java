@@ -30,6 +30,8 @@ public class GameView extends View {
     private boolean ciroRevealed = false, ciroMet = false, cafeAccepted = false;
     private boolean trainArrived = false, cafeOrderChosen = false, endingShown = false, pondStationExited = false;
     private boolean noCafeBranch = false, ciroWalking = false, cafeInside = false;
+    private boolean cityUnlocked = false, afterCafeCity = false, libraryVisited = false;
+    private int libraryStage = 0;
     private int interviews = 0, dialogIndex = 0, cafeStage = 0, playerDrink = -1;
     private String[] activeLines = new String[0];
     private String dialogName = "", noticeText = "";
@@ -55,6 +57,12 @@ public class GameView extends View {
     private final float[][] pondBuildings = {
         {350,160,650,430},{760,160,1050,430},{350,1450,650,1710},
         {770,1450,1080,1710}
+    };
+    private final float[][] cityBuildings = {
+        {2780,90,2980,550},{3120,90,3740,550},{3920,90,4560,550},
+        {2780,750,2980,1240},{3120,750,3740,1240},{4380,750,4560,1240},
+        {2780,1450,2980,1950},{3120,1450,3740,1950},{3920,1450,4560,1950},
+        {2780,2150,2980,2700},{3120,2150,3740,2700},{3920,2150,4560,2700}
     };
 
     // Deliberately authored tree positions: parks, gardens and the forest edge only.
@@ -147,6 +155,8 @@ public class GameView extends View {
         e.putBoolean("ciroWalking", ciroWalking); e.putBoolean("pondStationExited", pondStationExited);
         e.putBoolean("cafeInside", cafeInside); e.putBoolean("cafeOrderChosen", cafeOrderChosen);
         e.putBoolean("endingShown", endingShown); e.putInt("ciroPath", ciroPath);
+        e.putBoolean("cityUnlocked",cityUnlocked); e.putBoolean("afterCafeCity",afterCafeCity);
+        e.putBoolean("libraryVisited",libraryVisited); e.putInt("libraryStage",libraryStage);
         e.putFloat("ciroX", ciroX); e.putFloat("ciroY", ciroY);
         e.putInt("cafeStage", cafeStage); e.putInt("playerDrink", playerDrink);
         e.putBoolean("showDialog", showDialog); e.putBoolean("choicePanel", choicePanel);
@@ -175,6 +185,8 @@ public class GameView extends View {
         ciroWalking = saveData.getBoolean("ciroWalking", false); pondStationExited = saveData.getBoolean("pondStationExited", false);
         cafeInside = saveData.getBoolean("cafeInside", false); cafeOrderChosen = saveData.getBoolean("cafeOrderChosen", false);
         endingShown = saveData.getBoolean("endingShown", false); ciroPath = saveData.getInt("ciroPath", 0);
+        cityUnlocked=saveData.getBoolean("cityUnlocked",false); afterCafeCity=saveData.getBoolean("afterCafeCity",false);
+        libraryVisited=saveData.getBoolean("libraryVisited",false); libraryStage=saveData.getInt("libraryStage",0);
         ciroX = saveData.getFloat("ciroX", 1650); ciroY = saveData.getFloat("ciroY", 940);
         cafeStage = saveData.getInt("cafeStage", 0); playerDrink = saveData.getInt("playerDrink", -1);
         showDialog = saveData.getBoolean("showDialog", false); choicePanel = saveData.getBoolean("choicePanel", false);
@@ -185,8 +197,8 @@ public class GameView extends View {
         for (int i=0;i<crowd.size();i++) crowd.get(i).met = saveData.getBoolean("npc_met_"+i, false);
         int npcIndex = saveData.getInt("talkingToIndex", -1);
         talkingTo = npcIndex>=0 && npcIndex<crowd.size() ? crowd.get(npcIndex) : null;
-        worldW = location==1 ? 1100 : location==2 ? 2700 : 3500;
-        worldH = location==1 ? 1000 : location==2 ? 2100 : 2900;
+        worldW = location==1 ? 1100 : location==2 ? 4800 : 3500;
+        worldH = location==1 ? 1000 : location==2 ? 3000 : 2900;
         startedAt = System.currentTimeMillis(); nextCarAt = startedAt + 4200;
         stationEnteredAt = System.currentTimeMillis();
         moveX = moveY = 0; transitionTo = -1; fadeAlpha = 0;
@@ -307,9 +319,10 @@ public class GameView extends View {
         if (location == 0) drawTownScene(c);
         else if (location == 1) drawStationScene(c);
         else if (location == 2) drawPondScene(c);
-        else drawCafeScene(c);
+        else if (location == 3) drawCafeScene(c);
+        else drawLibraryScene(c);
 
-        if (location != 3) drawWorldHud(c);
+        if (location != 3 && location != 4) drawWorldHud(c);
         if (mapOpen) drawFullMap(c);
         if (showDialog) drawDialog(c);
         if (choicePanel) drawCafeChoice(c);
@@ -738,14 +751,16 @@ public class GameView extends View {
         for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
         drawCafeExterior(c);
         drawWestridgeStation(c);
+        if(cityUnlocked) drawCityDistrict(c);
         // The stranger remains unnamed until the conversation reaches the introduction.
-        drawCiro(c,ciroX,ciroY);
-        if(distance(px,py,ciroX,ciroY)<210) {
+        if(!noCafeBranch || afterCafeCity) drawCiro(c,ciroX,ciroY);
+        if((!noCafeBranch || afterCafeCity) && distance(px,py,ciroX,ciroY)<210) {
             rect(c,ciroX-23,ciroY-43,ciroX+23,ciroY-28,0xe9121a1b);
             text(c,ciroRevealed?"CIRO":"???",ciroX,ciroY-32,7,Color.WHITE,true);
         }
-        if(cafeAccepted || noCafeBranch || !ciroMet)
+        if(!cityUnlocked && (cafeAccepted || noCafeBranch || !ciroMet))
             drawWorldArrow(c,pondStationExited?ciroX:390,pondStationExited?ciroY:870);
+        if(cityUnlocked) drawWorldArrow(c,afterCafeCity?4550:4165,afterCafeCity?2300:1280);
         drawPlayer(c,px,py);
         drawBench(c,1450,1510);
         worldBorder(c,2700,2100);
@@ -1048,7 +1063,7 @@ public class GameView extends View {
         } else if(location==1) {
             textRight(c,trainArrived?"TRAIN ARRIVED":"WAITING FOR TRAIN",350,94,7,0xffffedcf,true);
         } else if(location==2) {
-            textRight(c,pondStationExited?"MIRRORWATER POND":"EXIT THE STATION",350,94,7,0xffffedcf,true);
+            textRight(c,cityUnlocked?(afterCafeCity?"WESTRIDGE CITY":"CITY LIBRARY"):(pondStationExited?"MIRRORWATER POND":"EXIT THE STATION"),350,94,7,0xffffedcf,true);
         }
         if(location!=3) {
             drawJoystick(c);
@@ -1335,21 +1350,22 @@ public class GameView extends View {
         if(screen==2 && now-lastSaveAt>1000) saveProgress();
         if(screen!=2 || mapOpen) return;
 
-        if(location==0) {
+        if(location==0 || (location==2 && cityUnlocked)) {
             if(now>=nextCarAt) spawnCar();
             updateCars();
             for(Npc n:crowd) n.update();
         } else if(location==1 && !trainArrived && now-stationEnteredAt>28000) {
             trainArrived=true;
             notice("A TRAIN HAS ARRIVED. THE DESTINATION BOARD SAYS WESTRIDGE.");
-        } else if(location==2 && cafeAccepted && ciroWalking) {
+        } else if(location==2 && cityUnlocked && now>=nextCarAt) spawnCar();
+        if(location==2 && cafeAccepted && ciroWalking) {
             moveCiro();
             if(distance(px,py,ciroX,ciroY)>480) {
                 // Compass keeps pointing to Ciro even when he is off screen.
             }
             if(ciroPath>=ciroRoute.length && distance(px,py,ciroX,ciroY)<145) beginTransition(3);
         }
-        if(showDialog || endingShown || fadeAlpha>0 || location==3) return;
+        if(showDialog || endingShown || fadeAlpha>0 || location==3 || location==4) return;
         float len=(float)Math.sqrt(moveX*moveX+moveY*moveY);
         if(len>0.08f) {
             float speed=location==2?2.8f:3.0f;
@@ -1453,7 +1469,7 @@ public class GameView extends View {
 
     private boolean blocked(float x,float y) {
         if(location==1) return x<25||y<25||x>1075||y>975||y>685;
-        float maxW=location==2?2700:worldW,maxH=location==2?2100:worldH;
+        float maxW=location==2?4800:worldW,maxH=location==2?3000:worldH;
         if(x<25||y<25||x>maxW-25||y>maxH-25) return true;
         if(location==0) {
             if(y>2520) return true;
@@ -1464,11 +1480,19 @@ public class GameView extends View {
             return false;
         }
         if(location==2) {
+            if(cityUnlocked && x>2750 && insideAny(x,y,cityBuildings,12)) {
+                boolean libraryDoor=x>4130&&x<4200&&y>1230&&y<1310;
+                if(!libraryDoor) return true;
+            }
             if(inside(x,y,80,720,380,1020)) {
                 boolean exitGap=x>345&&x<425&&y>830&&y<920;
                 if(!exitGap && (x<105||x>355||y<745||y>995)) return true;
             }
             if(insideAny(x,y,pondBuildings,0)) return true;
+            if(cityUnlocked && x>2750 && insideAny(x,y,cityBuildings,12)) {
+                boolean libraryDoor=x>4130&&x<4200&&y>1230&&y<1310;
+                if(!libraryDoor) return true;
+            }
             for(float[] t:pondTrees) if(!pondPath(t[0],t[1]) && !nearBuilding(t[0],t[1],pondBuildings) && distance(x,y,t[0],t[1])<25) return true;
             if(inside(x,y,1770,480,2470,1260)) return true;
             if(inside(x,y,2250,1460,2550,1790) && !(x>2360&&x<2445&&y>1760&&y<1860)) return true;
@@ -1528,6 +1552,7 @@ public class GameView extends View {
             if(trainArrived && distance(px,py,trainX(),trainY())<250) beginTransition(2);
             else notice(trainArrived?"THE TRAIN DOORS ARE OPEN.":"THE PLATFORM IS EMPTY. WAIT FOR THE TRAIN.");
         } else if(location==2) {
+            if(cityUnlocked && !libraryVisited && distance(px,py,4165,1280)<145) { beginTransition(4); return; }
             if(!pondStationExited) {
                 if(nearPondExit()) { pondStationExited=true; notice("YOU STEP OUT OF WESTRIDGE STATION. FOLLOW THE WHITE ARROW TO MIRRORWATER."); }
                 else notice("FOLLOW THE WHITE ARROW TO THE STATION EXIT.");
@@ -1610,7 +1635,7 @@ public class GameView extends View {
             trainArrived=false;
             notice("YOU ARE ON THE PLATFORM. THE WHITE ARROW POINTS TOWARD THE TRAIN.");
         } else if(location==2) {
-            worldW=2700;worldH=2100;px=200;py=870;
+            worldW=4800;worldH=3000;px=200;py=870;
             pondStationExited=false;
             ciroX=1650;ciroY=940;ciroPath=0;
             ciroRevealed=false;ciroMet=false;cafeAccepted=false;ciroWalking=false;
@@ -1769,6 +1794,13 @@ public class GameView extends View {
             return true;
         }
         if(endingShown) return true;
+        if(location==4) {
+            if(action==MotionEvent.ACTION_UP) {
+                if(y>700) { if(libraryStage<3) libraryStage++; else {libraryVisited=true;beginTransition(2);} }
+                invalidate();
+            }
+            return true;
+        }
         if(location==3) {
             if(action==MotionEvent.ACTION_UP) {
                 if(cafeStage==0 && y>700) cafeStage=1;
@@ -1778,7 +1810,7 @@ public class GameView extends View {
                     else playerDrink=2;
                     cafeOrderChosen=true;cafeStage=2;
                 } else if(cafeStage==2 && y>700) cafeStage=3;
-                else if(cafeStage>=3 && y>700) endingShown=true;
+                else if(cafeStage>=3 && y>700) finishCafeVisit();
                 invalidate();
             }
             return true;
