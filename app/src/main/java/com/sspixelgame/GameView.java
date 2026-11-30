@@ -60,7 +60,7 @@ public class GameView extends View {
     };
     private final float[][] cityBuildings = {
         {2780,90,2980,550},{3120,90,3740,550},{3920,90,4560,550},
-        {2780,750,2980,1240},{3120,750,3740,1240},{4380,750,4560,1240},
+        {2780,750,2980,1240},{3120,750,3740,1240},{3920,750,4560,1240},
         {2780,1450,2980,1950},{3120,1450,3740,1950},{3920,1450,4560,1950},
         {2780,2150,2980,2700},{3120,2150,3740,2700},{3920,2150,4560,2700}
     };
@@ -764,7 +764,7 @@ public class GameView extends View {
         if(cityUnlocked) drawWorldArrow(c,afterCafeCity?4250:4165,afterCafeCity?2400:1280);
         drawPlayer(c,px,py);
         drawBench(c,1450,1510);
-        worldBorder(c,2700,2100);
+        worldBorder(c,4800,3000);
         c.restore();
     }
 
@@ -824,7 +824,8 @@ public class GameView extends View {
             float x=2740+(i*173)%2050, y=160+(i*137)%2700;
             if((y>575&&y<740)||(y>1275&&y<1440)||(y>1975&&y<2140)||(x>2980&&x<3120)||(x>3780&&x<3920)||(x>4580&&x<4720)) continue;
             if(insideAny(x,y,cityBuildings,0)) continue;
-            drawPerson(c,x,y,people[i%people.length],false);
+            float drift=((System.currentTimeMillis()/220+i*17)%13)-6;
+            drawPerson(c,x+drift,y,people[i%people.length],false);
             if(i%7==0) speechBubble(c,x+12,y-35,i%2==0?"Hi!":"...");
         }
         // A small plaza gives the dense blocks a breathing space.
@@ -1212,7 +1213,7 @@ public class GameView extends View {
             drawJoystick(c);
             if(location==0) button(c,nearStationDoor()?"ENTER":"TALK",242,663,350,724,false);
             else if(location==1) button(c,trainArrived && distance(px,py,trainX(),trainY())<240?"BOARD":"LOOK",242,663,350,724,false);
-            else button(c,!pondStationExited && nearPondExit()?"EXIT":nearCiro()?"TALK":"LOOK",242,663,350,724,false);
+            else button(c,cityUnlocked?(distance(px,py,4165,1280)<145?"ENTER":"LOOK"):(!pondStationExited && nearPondExit()?"EXIT":nearCiro()?"TALK":"LOOK"),242,663,350,724,false);
             text(c,"MOVE",80,638,7,0xffe0e0d0,false);
             // The world arrow is the only direction indicator.
         }
@@ -1269,9 +1270,9 @@ public class GameView extends View {
             rect(c,2250,1515,2550,1784,0xff71533f); rect(c,2280,1515,2520,1765,0xffd5b98d);
             rect(c,2275,1580,2525,1600,0xff8b5148);
             rect(c,1770,480,2470,1260,0x224b7770);
+            if(cityUnlocked) drawCityDistrict(c);
             c.drawCircle(px,py,26,palette(0xffd83d3d));
-            if(ciroRevealed) text(c,"CIRO",ciroX,ciroY-34,34,0xff292f30,true);
-            else c.drawCircle(ciroX,ciroY,24,palette(0xff272d30));
+            if(!noCafeBranch || afterCafeCity) {if(ciroRevealed) text(c,"CIRO",ciroX,ciroY-34,34,0xff292f30,true); else c.drawCircle(ciroX,ciroY,24,palette(0xff272d30));}
             text(c,"MIRRORWATER",2100,465,42,0xfff4e4c3,true);
             c.restore();
         }
