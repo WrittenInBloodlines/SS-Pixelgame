@@ -30,7 +30,7 @@ public class GameView extends View {
     private boolean ciroRevealed = false, ciroMet = false, cafeAccepted = false;
     private boolean trainArrived = false, cafeOrderChosen = false, endingShown = false, pondStationExited = false;
     private boolean noCafeBranch = false, ciroWalking = false, cafeInside = false;
-    private boolean cityUnlocked = false, afterCafeCity = false, libraryVisited = false;
+    private boolean cityUnlocked = false, afterCafeCity = false, libraryVisited = false, ciroFollowing = false;
     private int libraryStage = 0;
     private int interviews = 0, dialogIndex = 0, cafeStage = 0, playerDrink = -1;
     private String[] activeLines = new String[0];
@@ -157,6 +157,7 @@ public class GameView extends View {
         e.putBoolean("endingShown", endingShown); e.putInt("ciroPath", ciroPath);
         e.putBoolean("cityUnlocked",cityUnlocked); e.putBoolean("afterCafeCity",afterCafeCity);
         e.putBoolean("libraryVisited",libraryVisited); e.putInt("libraryStage",libraryStage);
+        e.putBoolean("ciroFollowing",ciroFollowing);
         e.putFloat("ciroX", ciroX); e.putFloat("ciroY", ciroY);
         e.putInt("cafeStage", cafeStage); e.putInt("playerDrink", playerDrink);
         e.putBoolean("showDialog", showDialog); e.putBoolean("choicePanel", choicePanel);
@@ -187,6 +188,7 @@ public class GameView extends View {
         endingShown = saveData.getBoolean("endingShown", false); ciroPath = saveData.getInt("ciroPath", 0);
         cityUnlocked=saveData.getBoolean("cityUnlocked",false); afterCafeCity=saveData.getBoolean("afterCafeCity",false);
         libraryVisited=saveData.getBoolean("libraryVisited",false); libraryStage=saveData.getInt("libraryStage",0);
+        ciroFollowing=saveData.getBoolean("ciroFollowing",false);
         ciroX = saveData.getFloat("ciroX", 1650); ciroY = saveData.getFloat("ciroY", 940);
         cafeStage = saveData.getInt("cafeStage", 0); playerDrink = saveData.getInt("playerDrink", -1);
         showDialog = saveData.getBoolean("showDialog", false); choicePanel = saveData.getBoolean("choicePanel", false);
@@ -1036,7 +1038,7 @@ public class GameView extends View {
     }
 
     private void finishCafeVisit() {
-        cityUnlocked=true;afterCafeCity=true;ciroWalking=false;
+        cityUnlocked=true;afterCafeCity=true;ciroWalking=false;ciroFollowing=true;
         location=2;worldW=4800;worldH=3000;px=2650;py=1830;
         ciroX=2585;ciroY=1795;cars.clear();cafeStage=4;
         notice("AFTER THE CAFÉ, CIRO SUGGESTS A WALK THROUGH WESTRIDGE.");
@@ -1503,6 +1505,7 @@ public class GameView extends View {
             trainArrived=true;
             notice("A TRAIN HAS ARRIVED. THE DESTINATION BOARD SAYS WESTRIDGE.");
         }
+        if(location==2 && afterCafeCity && ciroFollowing) moveCiroBesidePlayer();
         if(location==2 && cafeAccepted && ciroWalking) {
             moveCiro();
             if(distance(px,py,ciroX,ciroY)>480) {
@@ -1519,6 +1522,12 @@ public class GameView extends View {
             if(!blocked(nx,py)) px=nx;
             if(!blocked(px,ny)) py=ny;
         }
+    }
+
+    private void moveCiroBesidePlayer() {
+        float tx=px-58,ty=py-24;
+        float dx=tx-ciroX,dy=ty-ciroY,d=(float)Math.sqrt(dx*dx+dy*dy);
+        if(d>72) {ciroX+=dx/Math.max(1,d)*1.55f;ciroY+=dy/Math.max(1,d)*1.55f;}
     }
 
     private void moveCiro() {
@@ -1767,7 +1776,7 @@ public class GameView extends View {
         if(dialogIndex<activeLines.length-1) dialogIndex++;
         else {
             showDialog=false;
-            cityUnlocked=true;afterCafeCity=false;ciroWalking=false;
+            cityUnlocked=true;afterCafeCity=false;ciroWalking=false;ciroFollowing=false;
             px=2650;py=1830;ciroX=2585;ciroY=1795;
             notice("WESTRIDGE CITY. THE LIBRARY IS MARKED ON YOUR MAP.");
             saveProgress();
