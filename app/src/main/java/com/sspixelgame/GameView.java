@@ -1304,7 +1304,7 @@ public class GameView extends View {
         rect(c,-half+1,-width/2+2,-half+5,-width/2+7,0xffd85b50);
         rect(c,-half+1,width/2-7,-half+5,width/2-2,0xffd85b50);
         // A small roof highlight and bonnet accent.
-        rect(c,-half+18,-1,half-19,1,0x557ffffff);
+        rect(c,-half+18,-1,half-19,1,0x557fffff);
         rect(c,half-12,-2,half-7,2,0xffd8d6c9);
         c.restore();
     }
