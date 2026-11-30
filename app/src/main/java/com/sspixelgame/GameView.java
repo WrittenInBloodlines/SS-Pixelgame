@@ -683,7 +683,7 @@ public class GameView extends View {
     private void drawPondScene(Canvas c) {
         float camX=px-180, camY=py-390;
         c.save();c.translate(-camX,-camY);
-        rect(c,0,0,2700,2100,0xff78986f);
+        rect(c,0,0,4800,3000,0xff78986f);
         // Uneven meadow patches, small flowers and soft changes in the grass.
         for(int x=25;x<2680;x+=170) for(int y=35;y<2050;y+=185) {
             rect(c,x+18,y+28,x+76,y+39,0xff82a477);
@@ -749,9 +749,12 @@ public class GameView extends View {
         // Trees and cottage gardens frame the open water without blocking the paths.
         for(float[] t:pondTrees) if(!nearBuilding(t[0],t[1],pondBuildings) && !pondPath(t[0],t[1])) drawTree(c,t[0],t[1]);
         for(float[] b:pondBuildings) drawHouse(c,b[0],b[1],b[2],b[3]);
+            if(cityUnlocked) for(float[] b:cityBuildings) rect(c,b[0],b[1],b[2],b[3],0xff777b78);
+            if(cityUnlocked) {rect(c,3920,750,4560,1240,0xffd8c9aa);text(c,"LIBRARY",4240,980,60,0xff55463a,true);}
         drawCafeExterior(c);
         drawWestridgeStation(c);
         if(cityUnlocked) drawCityDistrict(c);
+        for(Car car:cars) if(cityUnlocked) drawCar(c,car);
         // The stranger remains unnamed until the conversation reaches the introduction.
         if(!noCafeBranch || afterCafeCity) drawCiro(c,ciroX,ciroY);
         if((!noCafeBranch || afterCafeCity) && distance(px,py,ciroX,ciroY)<210) {
@@ -765,6 +768,140 @@ public class GameView extends View {
         drawBench(c,1450,1510);
         worldBorder(c,2700,2100);
         c.restore();
+    }
+
+    private void drawCityDistrict(Canvas c) {
+        // A broad urban approach joins the quiet pond path to the dense city grid.
+        rect(c,2380,1785,3050,1885,0xffc7b99b);
+        rect(c,2380,1800,3050,1870,0xffe1d3b4);
+        rect(c,2700,0,4800,3000,0xffaaa69a);
+        // Sidewalks and four busy avenues, with narrow building blocks between them.
+        rect(c,2700,560,4800,740,0xffc7c0ad);
+        rect(c,2700,1260,4800,1440,0xffc7c0ad);
+        rect(c,2700,1960,4800,2140,0xffc7c0ad);
+        rect(c,2980,0,3120,3000,0xffc7c0ad);
+        rect(c,3780,0,3920,3000,0xffc7c0ad);
+        rect(c,4580,0,4720,3000,0xffc7c0ad);
+        rect(c,2700,590,4800,710,0xff42494b);
+        rect(c,2700,1290,4800,1410,0xff42494b);
+        rect(c,2700,1990,4800,2110,0xff42494b);
+        rect(c,3010,0,3090,3000,0xff42494b);
+        rect(c,3810,0,3890,3000,0xff42494b);
+        rect(c,4610,0,4690,3000,0xff42494b);
+        for(int x=2720;x<4800;x+=130) {
+            rect(c,x,648,x+55,653,0xffe9d8a8);rect(c,x,1348,x+55,1353,0xffe9d8a8);
+            rect(c,x,2048,x+55,2053,0xffe9d8a8);
+        }
+        for(int y=30;y<3000;y+=135) {
+            rect(c,3047,y,3052,y+55,0xffe9d8a8);rect(c,3847,y,3852,y+55,0xffe9d8a8);
+            rect(c,4647,y,4652,y+55,0xffe9d8a8);
+        }
+        // Dense high-rise blocks, lit windows, rooftop details and street-level shops.
+        for(float[] b:cityBuildings) {
+            if(b[1]==750 && b[0]==3920) continue;
+            drawHighRise(c,b[0],b[1],b[2],b[3]);
+        }
+        drawLibraryExterior(c);
+        // Planters, bus shelters, benches, lamp posts and corner crossings.
+        for(int y=520;y<2800;y+=350) {
+            drawStreetLamp(c,2745,y);drawStreetLamp(c,3750,y);drawStreetLamp(c,4550,y);
+            rect(c,3180,y+35,3235,y+48,0xff76583f);rect(c,3185,y+18,3230,y+36,0xff547a58);
+        }
+        for(int x=3200;x<4550;x+=430) {
+            drawBench(c,x,760);drawBench(c,x+65,1460);drawBench(c,x,2160);
+        }
+        // Bus stop with shelter, timetable and a waiting passenger.
+        rect(c,3300,1438,3440,1450,0xff4b4c48);rect(c,3310,1370,3430,1440,0xff607e7d);
+        rect(c,3317,1378,3423,1434,0xffa8c0b8);rect(c,3310,1365,3430,1373,0xff4a4b46);
+        text(c,"BUS 04",3370,1398,7,0xfff1e4c9,true);drawPerson(c,3370,1460,0xffbd8e70,false);
+        // Pavement details: newspaper box, bins, bicycle racks, flower tubs and signs.
+        for(int x=2860;x<4600;x+=520) {
+            rect(c,x,1460,x+28,1510,0xff5b5147);rect(c,x+4,1465,x+24,1484,0xffd5bd85);
+            rect(c,x+40,1468,x+62,1512,0xff3f5554);rect(c,x+42,1464,x+60,1470,0xffc6b58f);
+            for(int j=0;j<3;j++) {rect(c,x+80+j*18,1505,x+84+j*18,1525,0xff50463b);rect(c,x+75+j*18,1492,x+91+j*18,1497,0xff777b75);}
+        }
+        // Pedestrians fill the sidewalks and plazas; their positions are authored, not scattered over roads.
+        int[] people={0xffc58d72,0xff7897a9,0xffb5a16f,0xff9a82a6,0xff7e9b78,0xffd1b8a0,0xffaa7777,0xff6d7f91};
+        for(int i=0;i<42;i++) {
+            float x=2740+(i*173)%2050, y=160+(i*137)%2700;
+            if((y>575&&y<740)||(y>1275&&y<1440)||(y>1975&&y<2140)||(x>2980&&x<3120)||(x>3780&&x<3920)||(x>4580&&x<4720)) continue;
+            if(insideAny(x,y,cityBuildings,0)) continue;
+            drawPerson(c,x,y,people[i%people.length],false);
+            if(i%7==0) speechBubble(c,x+12,y-35,i%2==0?"Hi!":"...");
+        }
+        // A small plaza gives the dense blocks a breathing space.
+        rect(c,3920,2200,4560,2680,0xff8c9c77);rect(c,3950,2230,4530,2650,0xffa9b58a);
+        rect(c,4190,2250,4210,2620,0xffd4c39d);rect(c,3970,2420,4500,2440,0xffd4c39d);
+        drawTree(c,4010,2310);drawTree(c,4490,2310);drawTree(c,4010,2550);drawTree(c,4490,2550);
+        drawBench(c,4140,2360);drawBench(c,4340,2530);
+        text(c,"WESTRIDGE SQUARE",4250,2220,16,0xfff4e5c7,true);
+    }
+
+    private void drawHighRise(Canvas c,float l,float t,float r,float b) {
+        int[] facades={0xff777f83,0xff8a8176,0xff657b80,0xff927d70,0xff6d737d,0xff8c8f82};
+        int seed=(int)(l/10+t/20);int wall=facades[Math.abs(seed)%facades.length];
+        rect(c,l-12,t+20,r+12,b+10,0xff56544d);
+        rect(c,l,t,r,b,wall);rect(c,l+8,t+8,r-8,b-8,shadeCar(wall,0.82f));
+        rect(c,l+12,t+18,r-12,t+34,0xffb4a58c);
+        for(float y=t+55;y<b-65;y+=48) {
+            for(float x=l+18;x<r-14;x+=34) {
+                int glass=((int)(x+y+seed)%5==0)?0xffffd58b:0xff9db9b6;
+                rect(c,x,y,x+21,y+30,0xff39494d);rect(c,x+3,y+3,x+18,y+26,glass);
+                rect(c,x+10,y+3,x+12,y+26,0xffc7c5b2);
+            }
+        }
+        // Ground floors contain individual shop fronts with awnings and signs.
+        rect(c,l+8,b-115,r-8,b-8,0xff55443c);
+        int count=Math.max(1,(int)((r-l)/150));
+        for(int i=0;i<count;i++) {
+            float sx=l+16+i*((r-l-32f)/count);
+            float sw=(r-l-44f)/count;
+            rect(c,sx,b-100,sx+sw,b-18,0xff9bb8b4);
+            rect(c,sx+4,b-94,sx+sw-4,b-53,0xffffd99b);
+            rect(c,sx,b-112,sx+sw,b-101,(i%2==0?0xff9a5548:0xff547b79));
+            rect(c,sx+3,b-48,sx+sw-3,b-20,0xff6e5948);
+        }
+        rect(c,l+10,t+2,r-10,t+10,0xffd0c3a5);
+        if(((int)l)%2==0) {rect(c,(l+r)/2-12,t-28,(l+r)/2+12,t,0xff4e5554);rect(c,(l+r)/2-4,t-42,(l+r)/2+4,t-28,0xffd1b77c);}
+    }
+
+    private void drawLibraryExterior(Canvas c) {
+        rect(c,3920,750,4560,1240,0xff665348);rect(c,3935,765,4545,1228,0xffd8c9aa);
+        rect(c,3950,785,4530,820,0xff59483e);text(c,"WESTRIDGE PUBLIC LIBRARY",4240,808,15,0xffffe7bd,true);
+        rect(c,3970,850,4115,1160,0xff4c443e);rect(c,3980,860,4105,1148,0xff8eaaa5);
+        rect(c,4130,850,4310,1235,0xff493b34);rect(c,4140,860,4218,1225,0xff8eaaa5);rect(c,4223,860,4300,1225,0xff789994);
+        rect(c,4218,860,4223,1225,0xffe1d2b4);rect(c,4180,1030,4185,1040,0xffffd47d);rect(c,4230,1030,4235,1040,0xffffd47d);
+        rect(c,4330,850,4505,1160,0xff4c443e);rect(c,4340,860,4495,1148,0xffa6c0b6);
+        for(int x=4350;x<4490;x+=34) rect(c,x,900,x+3,1110,0xffe6d9bf);
+        rect(c,4110,1230,4330,1245,0xffb89b72);rect(c,4095,1245,4345,1260,0xffdfd0ad);
+        for(int x=3970;x<4100;x+=22) c.drawCircle(x,1170,7,palette(0xffd88f91));
+        text(c,"BOOKS • ARCHIVES • NEWSPAPERS",4240,1198,8,0xff5d4c40,true);
+    }
+
+    private void drawLibraryScene(Canvas c) {
+        rect(c,0,0,360,800,0xff665044);rect(c,12,12,348,788,0xffd9c9a8);
+        rect(c,12,12,348,112,0xff59443a);text(c,"WESTRIDGE PUBLIC LIBRARY",180,58,14,0xffffe7bd,true);
+        rect(c,25,130,335,220,0xff8d9f91);rect(c,32,137,328,213,0xffc7d2bd);
+        text(c,"READING ROOM",180,166,10,0xff51463b,true);text(c,"PLEASE KEEP YOUR VOICE LOW",180,190,7,0xff51463b,false);
+        for(int x=25;x<340;x+=78) {
+            rect(c,x,250,x+62,560,0xff654b3b);rect(c,x+5,257,x+57,550,0xff8a6549);
+            for(int y=270;y<535;y+=38) {
+                rect(c,x+8,y,x+54,y+4,0xffd5bd91);
+                for(int j=0;j<5;j++) rect(c,x+10+j*9,y-22,x+16+j*9,y,((j+y/38)%3==0)?0xff8c9eaa:0xffb77d67);
+            }
+        }
+        rect(c,92,580,268,625,0xff684b38);rect(c,100,572,260,590,0xffc49a6c);
+        rect(c,110,545,250,575,0xffeee0c2);text(c,"ARCHIVE DESK",180,565,7,0xff55473b,true);
+        drawPerson(c,180,520,0xff9b7b68,false);
+        rect(c,20,640,340,780,0xf20c1518);textLeft(c,"RESEARCH NOTES",34,662,9,0xffffe5c4,true);
+        String[] notes={
+            "The librarian points you toward the local history shelves. Old newspapers are arranged by year, and the archive catalogue is surprisingly detailed.",
+            "A newspaper from several years ago mentions a brief white glow above Mirrorwater Pond. The report calls it a reflection, but gives no explanation.",
+            "The archive also contains several older accounts of unusual lights near the railway. The descriptions disagree, and none identifies a source.",
+            "You copy the dates and references into your notebook. It is not an answer, but you now have concrete leads to investigate."
+        };
+        wrap(c,notes[Math.min(libraryStage,3)],34,690,292,13,0xfff1eadb);
+        button(c,libraryStage<3?"CONTINUE":"RETURN TO CITY",215,744,330,778,true);
     }
 
     private void drawPondPath(Canvas c) {
@@ -899,6 +1036,23 @@ public class GameView extends View {
         rect(c,x+39,y-10,x+55,y-4,0xffa77e58);
     }
 
+    private void finishCafeVisit() {
+        cityUnlocked=true;afterCafeCity=true;ciroWalking=false;
+        location=2;worldW=4800;worldH=3000;px=2650;py=1830;
+        ciroX=2585;ciroY=1795;cars.clear();
+        cafeStage=4;showDialog=false;endingShown=false;
+        notice("AFTER THE CAFÉ, CIRO SUGGESTS A WALK THROUGH WESTRIDGE.");
+        saveProgress();invalidate();
+    }
+
+    private void finishCafeVisit() {
+        cityUnlocked=true;afterCafeCity=true;ciroWalking=false;
+        location=2;worldW=4800;worldH=3000;px=2650;py=1830;
+        ciroX=2585;ciroY=1795;cars.clear();cafeStage=4;
+        notice("AFTER THE CAFÉ, CIRO SUGGESTS A WALK THROUGH WESTRIDGE.");
+        saveProgress();invalidate();
+    }
+
     private void drawCafeScene(Canvas c) {
         // Warm, detailed interior with timber floor, wall panelling and soft evening light.
         rect(c,0,0,360,800,0xffd6c09c);
@@ -1003,7 +1157,7 @@ public class GameView extends View {
         } else {
             rect(c,12,565,348,780,0xf20c1516);
             textLeft(c,"CIRO",28,590,9,0xffffe4c4,true);
-            wrap(c,"You talk about music, old stories, and the little differences between Greywick and Westridge. The café grows quieter as evening settles in, and by the time you leave, the two of you have found plenty to talk about again.",28,615,300,14,Color.WHITE);
+            wrap(c,"You talk about music, old stories, and the little differences between Greywick and Westridge. When the café grows quieter, Ciro suggests taking a walk through the busy city before the evening gets any later.",28,615,300,14,Color.WHITE);
             button(c,"CONTINUE",245,735,333,770,true);
         }
     }
@@ -1096,7 +1250,7 @@ public class GameView extends View {
             for(int x=60;x<320;x+=43) { rect(c,x,637,x+19,644,0xffd6b875); c.drawCircle(x+9,655,5,palette(0xffd36f66)); }
             rect(c,302,360,327,485,0xff8e684c); text(c,"STATION",300,350,6,0xff493d34,true);
             text(c,"BEACH",180,680,7,0xfff5e8c8,true);
-            float mx=28+px/3500f*304, my=125+py/2900f*595;
+            float mx=28+px/4800f*304, my=125+py/3000f*595;
             c.drawCircle(mx,my,6,palette(0xffd83d3d)); text(c,"YOU",mx,my-10,6,0xff3b3030,true);
         } else if(location==1) {
             rect(c,28,125,332,720,0xffbca98b); rect(c,28,500,332,560,0xff444d4d); rect(c,28,560,332,590,0xff353d3d);
@@ -1107,8 +1261,8 @@ public class GameView extends View {
             text(c,trainArrived?"TRAIN":"PLATFORM",260,535,7,0xfff4e4c3,true);
         } else {
             // Same coordinate system and landmarks as the actual Westridge world.
-            c.save(); c.translate(28,125); c.scale(304f/2700f,595f/2100f);
-            rect(c,0,0,2700,2100,0xff91ad7d);
+            c.save(); c.translate(28,125); c.scale(304f/4800f,595f/3000f);
+            rect(c,0,0,4800,3000,0xff91ad7d);
             for(int y=80;y<2050;y+=210) for(int x=80;x<2650;x+=230) {
                 if(!inside(x,y,1760,480,2480,1250)) c.drawCircle(x,y,8,palette(0xff6c9764));
             }
@@ -1386,14 +1540,18 @@ public class GameView extends View {
     }
 
     private void spawnCar() {
-        if(cars.size()<28) {
+        if(cars.size()<(location==2?22:28)) {
             boolean horizontal=Math.random()<0.68;
             int[] colors={0xffb94f45,0xff3f718c,0xffd2a64e,0xff557b5b,0xff75618b,0xffd7d2c4,0xff343b45,0xffa66d49,0xff6d9a9b,0xffb77d91,0xffe0e0d8,0xff8a8b8d};
             int color=colors[(int)(Math.random()*colors.length)];
             int style=(int)(Math.random()*4);
             int direction;
             float x,y;
-            if(horizontal) {
+            if(location==2) {
+                int[] rows={650,1350,2050};int[] cols={3050,3850,4650};
+                if(horizontal) {int row=rows[(int)(Math.random()*rows.length)];direction=Math.random()<0.5?0:2;y=direction==0?row-20:row+30;x=direction==0?2680:4840;}
+                else {int col=cols[(int)(Math.random()*cols.length)];direction=Math.random()<0.5?1:3;x=direction==1?col-20:col+20;y=direction==1?-75:3075;}
+            } else if(horizontal) {
                 int[] rows={505,1060,1630,2200};
                 int row=rows[(int)(Math.random()*rows.length)];
                 direction=Math.random()<0.5?0:2;
@@ -1418,8 +1576,8 @@ public class GameView extends View {
 
     private void updateCars() {
         final float trafficSpeed=2.15f;
-        final int[] crossX={700,1420,2140,2870};
-        final int[] crossY={505,1060,1630,2200};
+        final int[] crossX=location==2?new int[]{3050,3850,4650}:new int[]{700,1420,2140,2870};
+        final int[] crossY=location==2?new int[]{650,1350,2050}:new int[]{505,1060,1630,2200};
         for(int i=cars.size()-1;i>=0;i--) {
             Car car=cars.get(i);
             if(car.direction==0) car.x+=trafficSpeed;
@@ -1449,7 +1607,7 @@ public class GameView extends View {
                     }
                 }
             }
-            if(car.x<-110||car.x>worldW+110||car.y<-110||car.y>2600) cars.remove(i);
+            if(car.x<-110||car.x>worldW+110||car.y<-110||car.y>(location==2?3100:2600)) cars.remove(i);
         }
     }
 
@@ -1489,10 +1647,6 @@ public class GameView extends View {
                 if(!exitGap && (x<105||x>355||y<745||y>995)) return true;
             }
             if(insideAny(x,y,pondBuildings,0)) return true;
-            if(cityUnlocked && x>2750 && insideAny(x,y,cityBuildings,12)) {
-                boolean libraryDoor=x>4130&&x<4200&&y>1230&&y<1310;
-                if(!libraryDoor) return true;
-            }
             for(float[] t:pondTrees) if(!pondPath(t[0],t[1]) && !nearBuilding(t[0],t[1],pondBuildings) && distance(x,y,t[0],t[1])<25) return true;
             if(inside(x,y,1770,480,2470,1260)) return true;
             if(inside(x,y,2250,1460,2550,1790) && !(x>2360&&x<2445&&y>1760&&y<1860)) return true;
@@ -1607,11 +1761,11 @@ public class GameView extends View {
         } else {
             noCafeBranch=true;
             activeLines=new String[] {
-                "“No problem,” Ciro says, without looking offended. “A café can wait.”",
-                "He nods toward the path beside the pond. “Then perhaps a walk. I was heading around the water anyway.”",
-                "For a while, the two of you follow the shore. Ciro talks about Greywick, the strange train, and how rumours change every time they are repeated.",
-                "He never claims to know what made the light. If anything, he seems more interested in why you came looking for it.",
-                "By the time the path curves back toward the station, the awkwardness has faded. You have not solved the mystery, but you have made a friend."
+                "“Of course,” Ciro says easily. “No need to force yourself into a café.”",
+                "He glances toward the distant buildings. “Westridge has a rather good library, if you are still interested in finding answers. It is a much better place to start than asking the same rumours to repeat themselves.”",
+                "You thank him for the suggestion. Ciro gives you a brief nod, then turns back toward the lakeside path, leaving you to explore at your own pace.",
+                "The path ahead grows wider, and beyond the trees the quiet outskirts give way to a crowded city centre. Tall buildings stand close together, shop signs glow above busy pavements, and traffic rolls through the intersections.",
+                "You enter Westridge proper. Somewhere among the shops and office towers is the public library, a promising place to research the strange light."
             };
             dialogName="CIRO";dialogIndex=0;showDialog=true;
         }
@@ -1619,7 +1773,13 @@ public class GameView extends View {
 
     private void advanceNoCafe() {
         if(dialogIndex<activeLines.length-1) dialogIndex++;
-        else {showDialog=false;endingShown=true;}
+        else {
+            showDialog=false;
+            cityUnlocked=true;afterCafeCity=false;ciroWalking=false;
+            px=2650;py=1830;ciroX=2585;ciroY=1795;
+            notice("WESTRIDGE CITY. THE LIBRARY IS MARKED ON YOUR MAP.");
+            saveProgress();
+        }
     }
 
     private void switchLocation(int target) {
@@ -1645,6 +1805,12 @@ public class GameView extends View {
             cafeStage=0;
             playerDrink=-1;
             notice("THE BLUE LANTERN. WARM LIGHT, QUIET MUSIC, AND PEOPLE TALKING.");
+        } else if(location==4) {
+            worldW=360;worldH=800;libraryStage=0;
+            notice("WESTRIDGE PUBLIC LIBRARY. THE RESEARCH DESK IS OPEN.");
+        } else if(location==4) {
+            worldW=360;worldH=800;libraryStage=0;
+            notice("WESTRIDGE PUBLIC LIBRARY. THE RESEARCH DESK IS OPEN.");
         }
         fadeAlpha=0;
         saveProgress();
@@ -1797,6 +1963,14 @@ public class GameView extends View {
         if(location==4) {
             if(action==MotionEvent.ACTION_UP) {
                 if(y>700) { if(libraryStage<3) libraryStage++; else {libraryVisited=true;beginTransition(2);} }
+                invalidate();
+            }
+            return true;
+        }
+        if(location==4) {
+            if(action==MotionEvent.ACTION_UP && y>700) {
+                if(libraryStage<3) libraryStage++;
+                else {libraryVisited=true;beginTransition(2);}
                 invalidate();
             }
             return true;
