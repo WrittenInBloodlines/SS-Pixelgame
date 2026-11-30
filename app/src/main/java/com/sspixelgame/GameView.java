@@ -292,7 +292,7 @@ public class GameView extends View {
         px = 1200; py = 950;
         interviews = 0;
         startedAt = System.currentTimeMillis();
-        nextCarAt = startedAt + 4200;
+        nextCarAt = startedAt + 900;
         trainArrived = false;
         ciroRevealed = false;
         ciroMet = false;
@@ -1274,17 +1274,46 @@ public class GameView extends View {
     }
 
     private void drawCar(Canvas c,Car car) {
-        if(car.horizontal) {
-            rect(c,car.x-27,car.y-11,car.x+27,car.y+11,car.color);
-            rect(c,car.x-12,car.y-8,car.x+13,car.y+8,0xffb5d1c9);
-            rect(c,car.x-20,car.y+8,car.x-11,car.y+13,0xff24282a);
-            rect(c,car.x+11,car.y+8,car.x+20,car.y+13,0xff24282a);
-        } else {
-            rect(c,car.x-11,car.y-27,car.x+11,car.y+27,car.color);
-            rect(c,car.x-8,car.y-12,car.x+8,car.y+13,0xffb5d1c9);
-            rect(c,car.x+8,car.y-20,car.x+13,car.y-11,0xff24282a);
-            rect(c,car.x+8,car.y+11,car.x+13,car.y+20,0xff24282a);
-        }
+        c.save();
+        c.translate(car.x,car.y);
+        c.rotate(car.direction*90f);
+        float half=car.style==3?36:car.style==2?33:car.style==1?29:31;
+        float width=car.style==3?17:15;
+        // Dark silhouette, bumpers and four visible tyres.
+        rect(c,-half-3,-width/2-3,half+3,width/2+3,0xff22282a);
+        rect(c,-half+4,-width/2-5,-half+13,width/2+5,0xff202528);
+        rect(c,half-13,-width/2-5,half-4,width/2+5,0xff202528);
+        rect(c,-half,-width/2,half,width/2,car.color);
+        // Bonnet and boot have separate shades to give each car a clear front.
+        rect(c,half-17,-width/2+2,half-3,width/2-2,shadeCar(car.color,1.12f));
+        rect(c,-half+3,-width/2+2,-half+15,width/2-2,shadeCar(car.color,0.78f));
+        // Panoramic roof glass, windscreen, rear glass and central roof seam.
+        rect(c,-half+14,-width/2+3,half-15,width/2-3,0xff263a43);
+        rect(c,half-24,-width/2+4,half-9,width/2-4,0xffa9c7c7);
+        rect(c,-half+9,-width/2+4,-half+20,width/2-4,0xff8faeb1);
+        rect(c,-3,-width/2+3,1,width/2-3,0xff52676b);
+        rect(c,half-22,-width/2+5,half-18,width/2-5,0xffd9e3d6);
+        // Side windows, mirrors and chrome trim.
+        rect(c,-half+11,-width/2-2,half-10,-width/2+2,0xffd6d5c4);
+        rect(c,-half+11,width/2-2,half-10,width/2+2,0xffd6d5c4);
+        rect(c,half-13,-width/2-7,half-7,-width/2-3,0xff343d3d);
+        rect(c,half-13,width/2+3,half-7,width/2+7,0xff343d3d);
+        // Headlamps at the front and red tail lamps at the back.
+        rect(c,half-5,-width/2+2,half-1,-width/2+7,0xffffedb4);
+        rect(c,half-5,width/2-7,half-1,width/2-2,0xffffedb4);
+        rect(c,-half+1,-width/2+2,-half+5,-width/2+7,0xffd85b50);
+        rect(c,-half+1,width/2-7,-half+5,width/2-2,0xffd85b50);
+        // A small roof highlight and bonnet accent.
+        rect(c,-half+18,-1,half-19,1,0x557ffffff);
+        rect(c,half-12,-2,half-7,2,0xffd8d6c9);
+        c.restore();
+    }
+
+    private int shadeCar(int color,float factor) {
+        int r=Math.min(255,Math.max(0,(int)(((color>>16)&255)*factor)));
+        int g=Math.min(255,Math.max(0,(int)(((color>>8)&255)*factor)));
+        int b=Math.min(255,Math.max(0,(int)((color&255)*factor)));
+        return 0xff000000|(r<<16)|(g<<8)|b;
     }
 
     private void drawJoystick(Canvas c) {
@@ -1341,22 +1370,85 @@ public class GameView extends View {
     }
 
     private void spawnCar() {
-        boolean horizontal=true;
-        float[] lanes={505,1060,1630,2200};
-        float y=lanes[(int)(Math.random()*lanes.length)];
-        float x=Math.random()<0.5?-50:worldW+50;
-        float speed=x<0?1.5f:-1.5f;
-        int[] colors={0xffa95e4e,0xff547f8c,0xffd1b16e,0xff647d60,0xff806d8b};
-        int color=colors[(int)(Math.random()*colors.length)];
-        cars.add(new Car(x,y,horizontal,speed,color));
-        nextCarAt=System.currentTimeMillis()+6500+(long)(Math.random()*7000);
+        if(cars.size()<28) {
+            boolean horizontal=Math.random()<0.68;
+            int[] colors={0xffb94f45,0xff3f718c,0xffd2a64e,0xff557b5b,0xff75618b,0xffd7d2c4,0xff343b45,0xffa66d49,0xff6d9a9b,0xffb77d91,0xffe0e0d8,0xff8a8b8d};
+            int color=colors[(int)(Math.random()*colors.length)];
+            int style=(int)(Math.random()*4);
+            int direction;
+            float x,y;
+            if(horizontal) {
+                int[] rows={505,1060,1630,2200};
+                int row=rows[(int)(Math.random()*rows.length)];
+                direction=Math.random()<0.5?0:2;
+                y=direction==0?row-20:row+30;
+                x=direction==0?-75:worldW+75;
+            } else {
+                int[] cols={700,1420,2140,2870};
+                int col=cols[(int)(Math.random()*cols.length)];
+                direction=Math.random()<0.5?1:3;
+                x=direction==1?col-20:col+20;
+                y=direction==1?-75:2525;
+            }
+            // Avoid popping a second vehicle directly on top of one already entering.
+            boolean clear=true;
+            for(Car other:cars) {
+                if(distance(x,y,other.x,other.y)<115) {clear=false;break;}
+            }
+            if(clear) cars.add(new Car(x,y,direction,color,style));
+        }
+        nextCarAt=System.currentTimeMillis()+950+(long)(Math.random()*850);
     }
 
     private void updateCars() {
+        final float trafficSpeed=2.15f;
+        final int[] crossX={700,1420,2140,2870};
+        final int[] crossY={505,1060,1630,2200};
         for(int i=cars.size()-1;i>=0;i--) {
-            Car car=cars.get(i);car.x+=car.speed;
-            if(car.x<-100||car.x>worldW+100) cars.remove(i);
+            Car car=cars.get(i);
+            if(car.direction==0) car.x+=trafficSpeed;
+            else if(car.direction==1) car.y+=trafficSpeed;
+            else if(car.direction==2) car.x-=trafficSpeed;
+            else car.y-=trafficSpeed;
+
+            // At each four-way junction, some drivers continue and others turn.
+            if(Math.random()<0.24) {
+                if(car.direction==0 || car.direction==2) {
+                    for(int ix:crossX) if(Math.abs(car.x-ix)<trafficSpeed+0.2f) {
+                        if(Math.random()<0.28) {
+                            boolean right=Math.random()<0.5;
+                            car.direction=car.direction==0?(right?1:3):(right?3:1);
+                            setCarLaneAtIntersection(car,ix,nearest(crossY,car.y));
+                        }
+                        break;
+                    }
+                } else {
+                    for(int iy:crossY) if(Math.abs(car.y-iy)<trafficSpeed+0.2f) {
+                        if(Math.random()<0.28) {
+                            boolean right=Math.random()<0.5;
+                            car.direction=car.direction==1?(right?2:0):(right?0:2);
+                            setCarLaneAtIntersection(car,nearest(crossX,car.x),iy);
+                        }
+                        break;
+                    }
+                }
+            }
+            if(car.x<-110||car.x>worldW+110||car.y<-110||car.y>2600) cars.remove(i);
         }
+    }
+
+    private int nearest(int[] values,float target) {
+        int best=values[0];
+        for(int v:values) if(Math.abs(v-target)<Math.abs(best-target)) best=v;
+        return best;
+    }
+
+    private void setCarLaneAtIntersection(Car car,int ix,int iy) {
+        // Each direction uses its own lane, so turning vehicles join the correct side.
+        if(car.direction==0) {car.x=ix;car.y=iy-20;}
+        else if(car.direction==1) {car.x=ix-20;car.y=iy;}
+        else if(car.direction==2) {car.x=ix;car.y=iy+30;}
+        else {car.x=ix+20;car.y=iy;}
     }
 
     private boolean blocked(float x,float y) {
@@ -1712,8 +1804,10 @@ public class GameView extends View {
     }
 
     private class Car {
-        float x,y,speed;boolean horizontal;int color;
-        Car(float xx,float yy,boolean h,float v,int co){x=xx;y=yy;horizontal=h;speed=v;color=co;}
+        float x,y; int direction,color,style;
+        Car(float xx,float yy,int dir,int co,int vehicleStyle) {
+            x=xx;y=yy;direction=dir;color=co;style=vehicleStyle;
+        }
     }
 
     private class Npc {
